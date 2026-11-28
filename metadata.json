@@ -1,0 +1,8 @@
+{
+  "name": "Bellis Trips",
+  "description": "Fast campus food delivery, errands, and parcel trips for Egerton University & Njoro.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

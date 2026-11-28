@@ -1,11 +1,11 @@
-<div align="center">
+# Bellis Trips (Android)
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Fast campus food delivery, errands, and parcel trips for Egerton University & Njoro, built with Kotlin, Jetpack Compose, Material 3, Room, and Navigation Compose.
 
-  <h1>Built with AI Studio</h2>
-
-  <p>The fastest path from prompt to production with Gemini.</p>
-
-  <a href="https://aistudio.google.com/apps">Start building</a>
-
-</div>
+## Features
+- **Home Hub**: Campus location selector with zone-based delivery fee calculation, hero carousel, mood chips, and campus favorites.
+- **Feed Me (Food Directory & Hotel Menus)**: Search, sort, and filter Njoro/Egerton partner hotels, browse categorized menus, and add items with quantity controls.
+- **Scout a Shop**: Request custom items from any nearby shop, kiosk, or supermarket.
+- **Move Something & Smart Pricing Engine**: Calculate transparent errand fees across Campus & Hotspots (40–80 KSh) or Njoro & Beyond (150 KSh + 25 KSh/KM + 50 KSh bulky toggle).
+- **Trip Bag, Rewards & WhatsApp Checkout**: 40% first-order delivery discount, 40 Bellis Points free-delivery redemption, M-PESA/Equity/Airtel/T-Kash/Cash selection, and formatted WhatsApp order handoff.
+- **Profile & Admin Operations Console**: Local student account & delivery defaults, order history, passcode-protected (`4201`) menu management (with Photo Picker) and runner dispatch queue.

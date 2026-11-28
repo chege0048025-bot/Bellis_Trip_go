@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Bellis Trips</string>
+    <string name="tagline">We deliver. You relax.</string>
+    <string name="welcome_banner">Welcome to Bellis Trips — your campus, handled.</string>
+    <string name="first_order_bonus">Welcome Bonus! Get 40% OFF your first delivery fee.</string>
+    <string name="support_phone">0748 088 655</string>
+    <string name="payment_methods_summary">Lipa na M-PESA · Paybill 247247 · Account 290404\nEquity 290404 · Airtel Money · T-Kash · Cash</string>
+</resources>
