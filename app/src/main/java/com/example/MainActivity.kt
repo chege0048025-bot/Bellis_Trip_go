@@ -77,6 +77,7 @@ import androidx.navigation.toRoute
 import com.example.ui.BellisViewModel
 import com.example.ui.TripViewModel
 import com.example.ui.components.BellisSplashOverlay
+import com.example.ui.components.OnboardingTutorialOverlay
 import com.example.ui.components.WelcomeBanner
 import com.example.ui.components.launchWhatsAppMessage
 import com.example.ui.navigation.AdminRoute
@@ -154,6 +155,8 @@ fun BellisTripsAppRoot(
     val cartPricing by viewModel.cartPricing.collectAsStateWithLifecycle()
     val splashVisible by viewModel.splashVisible.collectAsStateWithLifecycle()
     val profileReady by viewModel.profileReady.collectAsStateWithLifecycle()
+    val isCatalogLoading by viewModel.isCatalogLoading.collectAsStateWithLifecycle()
+    val isOrdersLoading by viewModel.isOrdersLoading.collectAsStateWithLifecycle()
     val welcomeVisible by viewModel.welcomeBannerVisible.collectAsStateWithLifecycle()
     val tripState by tripViewModel.uiState.collectAsStateWithLifecycle()
 
@@ -358,6 +361,7 @@ fun BellisTripsAppRoot(
                                 HomeScreen(
                                     hotels = hotels,
                                     orders = orders,
+                                    isCatalogLoading = isCatalogLoading,
                                     selectedLocation = profile.defaultLocation,
                                     bellisPoints = profile.bellisPoints,
                                     hasOrderedBefore = profile.hasOrderedBefore,
@@ -384,6 +388,7 @@ fun BellisTripsAppRoot(
                             composable<FoodDirectoryRoute> {
                                 FoodDirectoryScreen(
                                     hotels = hotels,
+                                    isCatalogLoading = isCatalogLoading,
                                     isOnline = isOnline,
                                     cacheMetadata = cacheMetadata,
                                     onRefreshCache = viewModel::refreshOfflineCache,
@@ -402,6 +407,7 @@ fun BellisTripsAppRoot(
                                 HotelDetailScreen(
                                     hotelWithItems = hotel,
                                     reviews = hotelReviews,
+                                    isCatalogLoading = isCatalogLoading,
                                     isSignedIn = profile.isSignedIn,
                                     userEmail = profile.email,
                                     onBack = { navController.popBackStack() },
@@ -508,7 +514,8 @@ fun BellisTripsAppRoot(
                                     onVerifyAdminPassword = viewModel::verifyAdminPassword,
                                     onConfigureInitialAdminPassword = viewModel::configureInitialAdminPassword,
                                     onRotateAdminPassword = viewModel::rotateAdminPassword,
-                                    onOpenAdmin = { navController.navigate(AdminRoute) }
+                                    onOpenAdmin = { navController.navigate(AdminRoute) },
+                                    onReplayOnboarding = viewModel::replayOnboarding
                                 )
                             }
 
@@ -516,6 +523,7 @@ fun BellisTripsAppRoot(
                                 OrderHistoryScreen(
                                     profile = profile,
                                     orders = orders,
+                                    isOrdersLoading = isOrdersLoading,
                                     isOnline = isOnline,
                                     cacheMetadata = cacheMetadata,
                                     onRefreshCache = viewModel::refreshOfflineCache,
@@ -575,6 +583,24 @@ fun BellisTripsAppRoot(
                     }
                 }
             }
+        }
+
+        AnimatedVisibility(
+            visible = profileReady && !splashVisible && !profile.hasCompletedOnboarding,
+            enter = fadeIn(),
+            exit = fadeOut()
+        ) {
+            OnboardingTutorialOverlay(
+                onComplete = viewModel::completeOnboarding,
+                onJumpToOrderHistory = {
+                    viewModel.completeOnboarding()
+                    navController.navigate(OrderHistoryRoute)
+                },
+                onJumpToProfileReferrals = {
+                    viewModel.completeOnboarding()
+                    navigateTopLevel(ProfileRoute)
+                }
+            )
         }
 
         AnimatedVisibility(

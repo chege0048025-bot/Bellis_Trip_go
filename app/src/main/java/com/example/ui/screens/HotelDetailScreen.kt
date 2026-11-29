@@ -64,6 +64,7 @@ import com.example.domain.CartItem
 import com.example.ui.components.EmptyPlaceholderState
 import com.example.ui.components.GlassCard
 import com.example.ui.components.HotelCoverImage
+import com.example.ui.components.HotelDetailSkeletonScreen
 import com.example.ui.components.HotelReviewsSection
 import com.example.ui.components.PageHeader
 import com.example.ui.theme.BellisCard
@@ -80,6 +81,7 @@ import com.example.ui.theme.BellisTextSecondary
 fun HotelDetailScreen(
     hotelWithItems: HotelWithMenuItems?,
     reviews: List<HotelReviewEntity>,
+    isCatalogLoading: Boolean = false,
     isSignedIn: Boolean,
     userEmail: String,
     onBack: () -> Unit,
@@ -90,12 +92,20 @@ fun HotelDetailScreen(
 ) {
     if (hotelWithItems == null) {
         Column(modifier = Modifier.fillMaxSize()) {
-            PageHeader(eyebrow = "Hotel menu", title = "Unavailable", onBack = onBack)
-            EmptyPlaceholderState(
-                title = "Hotel not found",
-                subtitle = "Head back to choose another campus spot.",
-                modifier = Modifier.padding(20.dp)
+            PageHeader(
+                eyebrow = "Hotel menu",
+                title = if (isCatalogLoading) "Loading menu..." else "Unavailable",
+                onBack = onBack
             )
+            if (isCatalogLoading) {
+                HotelDetailSkeletonScreen()
+            } else {
+                EmptyPlaceholderState(
+                    title = "Hotel not found",
+                    subtitle = "Head back to choose another campus spot.",
+                    modifier = Modifier.padding(20.dp)
+                )
+            }
         }
         return
     }

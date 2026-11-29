@@ -51,6 +51,7 @@ import com.example.data.local.UserProfileEntity
 import com.example.ui.components.EmptyPlaceholderState
 import com.example.ui.components.GlassCard
 import com.example.ui.components.OfflineCacheStatusBanner
+import com.example.ui.components.OrderHistorySkeletonList
 import com.example.ui.components.PageHeader
 import com.example.ui.theme.BellisError
 import com.example.ui.theme.BellisGlassBorder
@@ -68,6 +69,7 @@ import java.util.Locale
 fun OrderHistoryScreen(
     profile: UserProfileEntity,
     orders: List<OrderEntity>,
+    isOrdersLoading: Boolean = false,
     isOnline: Boolean = true,
     cacheMetadata: OfflineCacheMetadataEntity = OfflineCacheMetadataEntity(),
     onRefreshCache: () -> Unit = {},
@@ -209,7 +211,11 @@ fun OrderHistoryScreen(
             }
         }
 
-        if (filteredOrders.isEmpty()) {
+        if (isOrdersLoading && orders.isEmpty()) {
+            item {
+                OrderHistorySkeletonList()
+            }
+        } else if (filteredOrders.isEmpty()) {
             item {
                 EmptyPlaceholderState(
                     icon = Icons.Filled.History,

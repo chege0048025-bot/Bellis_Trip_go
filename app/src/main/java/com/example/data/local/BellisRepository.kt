@@ -491,6 +491,11 @@ class BellisRepository(private val dao: BellisDao) {
         )
     }
 
+    suspend fun setOnboardingCompleted(completed: Boolean = true) {
+        val current = dao.getProfileOnce() ?: UserProfileEntity()
+        dao.upsertProfile(current.copy(hasCompletedOnboarding = completed))
+    }
+
     private suspend fun ensureUniqueReferralCode(name: String, emailLower: String): String {
         val base = BellisDatabase.buildDeterministicReferralCode(name, emailLower)
         val owner = dao.getStudentAccountByReferralCode(base)

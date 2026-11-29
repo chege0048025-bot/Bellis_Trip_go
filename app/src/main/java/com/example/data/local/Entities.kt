@@ -95,7 +95,8 @@ data class UserProfileEntity(
     val referralCode: String = "",
     val referredByCode: String = "",
     val referralCount: Int = 0,
-    val referralBonusEarned: Int = 0
+    val referralBonusEarned: Int = 0,
+    val hasCompletedOnboarding: Boolean = false
 )
 
 @Entity(tableName = "student_accounts")

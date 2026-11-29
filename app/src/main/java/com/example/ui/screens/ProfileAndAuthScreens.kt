@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
@@ -91,7 +92,8 @@ fun ProfileScreen(
     onVerifyAdminPassword: suspend (String) -> AdminAuthOutcome,
     onConfigureInitialAdminPassword: suspend (String) -> AdminAuthOutcome,
     onRotateAdminPassword: suspend (String, String) -> AdminAuthOutcome,
-    onOpenAdmin: () -> Unit
+    onOpenAdmin: () -> Unit,
+    onReplayOnboarding: () -> Unit = {}
 ) {
     var name by remember(profile.name) { mutableStateOf(profile.name) }
     var phone by remember(profile.phone) { mutableStateOf(profile.phone) }
@@ -471,6 +473,31 @@ fun ProfileScreen(
                             }
                         }
                     }
+                }
+            }
+        }
+
+        // Replay Feature Tour Card
+        item {
+            GlassCard(
+                onClick = onReplayOnboarding,
+                borderColor = BellisGold.copy(alpha = 0.2f),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .testTag("profile_replay_onboarding_card")
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(Icons.Filled.HelpOutline, contentDescription = null, tint = BellisGold)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Replay App Tour", style = MaterialTheme.typography.titleMedium, color = BellisTextPrimary)
+                        Text("Review Order History, Referrals & Offline mode tips", style = MaterialTheme.typography.bodySmall, color = BellisTextMuted)
+                    }
+                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = BellisTextMuted)
                 }
             }
         }

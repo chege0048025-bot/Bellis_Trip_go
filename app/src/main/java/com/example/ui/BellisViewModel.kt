@@ -67,6 +67,12 @@ class BellisViewModel(application: Application) : AndroidViewModel(application) 
     private val _isPlacingOrder = MutableStateFlow(false)
     val isPlacingOrder: StateFlow<Boolean> = _isPlacingOrder.asStateFlow()
 
+    private val _isCatalogLoading = MutableStateFlow(true)
+    val isCatalogLoading: StateFlow<Boolean> = _isCatalogLoading.asStateFlow()
+
+    private val _isOrdersLoading = MutableStateFlow(true)
+    val isOrdersLoading: StateFlow<Boolean> = _isOrdersLoading.asStateFlow()
+
     private val _toastMessages = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val toastMessages = _toastMessages.asSharedFlow()
 
@@ -185,6 +191,12 @@ class BellisViewModel(application: Application) : AndroidViewModel(application) 
             if (savedProfile == null || savedProfile.mealRemindersEnabled || savedProfile.dealAlertsEnabled) {
                 BellisNotificationManager.schedulePeriodicReminders(getApplication())
             }
+            repository.hotelsWithItems.firstOrNull()
+            _isCatalogLoading.value = false
+        }
+        viewModelScope.launch {
+            repository.orders.firstOrNull()
+            _isOrdersLoading.value = false
         }
         viewModelScope.launch {
             profile.collect { user ->
@@ -205,6 +217,18 @@ class BellisViewModel(application: Application) : AndroidViewModel(application) 
 
     fun dismissSplash() {
         _splashVisible.value = false
+    }
+
+    fun completeOnboarding() {
+        viewModelScope.launch {
+            repository.setOnboardingCompleted(true)
+        }
+    }
+
+    fun replayOnboarding() {
+        viewModelScope.launch {
+            repository.setOnboardingCompleted(false)
+        }
     }
 
     fun dismissWelcomeBanner() {

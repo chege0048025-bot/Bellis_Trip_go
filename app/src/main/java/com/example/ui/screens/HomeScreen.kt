@@ -74,6 +74,7 @@ import com.example.domain.PricingEngine
 import com.example.ui.components.ActiveOrderTrackerCard
 import com.example.ui.components.BellisLogo
 import com.example.ui.components.GlassCard
+import com.example.ui.components.HomeCatalogSkeletonSection
 import com.example.ui.components.HotelCoverImage
 import com.example.ui.components.NotificationPreferencesCard
 import com.example.ui.theme.BellisCard
@@ -122,6 +123,7 @@ private val homeSlides = listOf(
 fun HomeScreen(
     hotels: List<HotelWithMenuItems>,
     orders: List<OrderEntity>,
+    isCatalogLoading: Boolean = false,
     selectedLocation: String,
     bellisPoints: Int,
     hasOrderedBefore: Boolean,
@@ -586,110 +588,114 @@ fun HomeScreen(
 
         // Campus Favorites Carousel
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    Column {
-                        Text("POPULAR NEARBY", style = MaterialTheme.typography.labelMedium, color = BellisGold)
-                        Text("Campus favorites", style = MaterialTheme.typography.headlineMedium, color = BellisTextPrimary)
-                    }
-                    Surface(
-                        onClick = onOpenFood,
-                        shape = CircleShape,
-                        color = Color.Transparent,
-                        border = BorderStroke(1.dp, BellisGlassBorder),
-                        modifier = Modifier.testTag("home_view_all_hotels")
+            if (isCatalogLoading && hotels.isEmpty()) {
+                HomeCatalogSkeletonSection()
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Bottom
                     ) {
-                        Text(
-                            text = "Browse all",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = BellisTextSecondary,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-                        )
-                    }
-                }
-
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(hotels, key = { it.hotel.id }) { hotelWithItems ->
-                        val hotel = hotelWithItems.hotel
-                        GlassCard(
-                            modifier = Modifier
-                                .width(236.dp)
-                                .testTag("home_hotel_card_${hotel.id}"),
-                            cornerRadius = 26.dp,
-                            onClick = { onOpenHotel(hotel.id) }
+                        Column {
+                            Text("POPULAR NEARBY", style = MaterialTheme.typography.labelMedium, color = BellisGold)
+                            Text("Campus favorites", style = MaterialTheme.typography.headlineMedium, color = BellisTextPrimary)
+                        }
+                        Surface(
+                            onClick = onOpenFood,
+                            shape = CircleShape,
+                            color = Color.Transparent,
+                            border = BorderStroke(1.dp, BellisGlassBorder),
+                            modifier = Modifier.testTag("home_view_all_hotels")
                         ) {
-                            Box(
+                            Text(
+                                text = "Browse all",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = BellisTextSecondary,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
+
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(hotels, key = { it.hotel.id }) { hotelWithItems ->
+                            val hotel = hotelWithItems.hotel
+                            GlassCard(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(126.dp)
+                                    .width(236.dp)
+                                    .testTag("home_hotel_card_${hotel.id}"),
+                                cornerRadius = 26.dp,
+                                onClick = { onOpenHotel(hotel.id) }
                             ) {
-                                HotelCoverImage(
-                                    coverKey = hotel.coverKey,
-                                    customImageUri = hotel.customImageUri,
-                                    contentDescription = "${hotel.name} cover",
-                                    modifier = Modifier.fillMaxSize()
-                                )
                                 Box(
                                     modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f))))
-                                )
-                                if (hotel.isFavorite) {
+                                        .fillMaxWidth()
+                                        .height(126.dp)
+                                ) {
+                                    HotelCoverImage(
+                                        coverKey = hotel.coverKey,
+                                        customImageUri = hotel.customImageUri,
+                                        contentDescription = "${hotel.name} cover",
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f))))
+                                    )
+                                    if (hotel.isFavorite) {
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = Color.Black.copy(alpha = 0.68f),
+                                            modifier = Modifier
+                                                .align(Alignment.TopEnd)
+                                                .padding(10.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Filled.Favorite,
+                                                contentDescription = "Favorite kitchen",
+                                                tint = Color(0xFFFF5E7E),
+                                                modifier = Modifier.padding(6.dp).size(14.dp)
+                                            )
+                                        }
+                                    }
                                     Surface(
                                         shape = CircleShape,
                                         color = Color.Black.copy(alpha = 0.68f),
                                         modifier = Modifier
-                                            .align(Alignment.TopEnd)
+                                            .align(Alignment.BottomStart)
                                             .padding(10.dp)
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.Favorite,
-                                            contentDescription = "Favorite kitchen",
-                                            tint = Color(0xFFFF5E7E),
-                                            modifier = Modifier.padding(6.dp).size(14.dp)
+                                        val countTag = if (hotel.reviewCount > 0) " (${hotel.reviewCount})" else ""
+                                        Text(
+                                            text = "${hotel.rating} ★$countTag",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = BellisGold,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                         )
                                     }
                                 }
-                                Surface(
-                                    shape = CircleShape,
-                                    color = Color.Black.copy(alpha = 0.68f),
-                                    modifier = Modifier
-                                        .align(Alignment.BottomStart)
-                                        .padding(10.dp)
-                                ) {
-                                    val countTag = if (hotel.reviewCount > 0) " (${hotel.reviewCount})" else ""
+                                Column(modifier = Modifier.padding(14.dp)) {
                                     Text(
-                                        text = "${hotel.rating} ★$countTag",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = BellisGold,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        text = hotel.name,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = BellisTextPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Spacer(modifier = Modifier.height(3.dp))
+                                    val startPrice = hotelWithItems.items.minOfOrNull { it.priceKsh } ?: 20
+                                    Text(
+                                        text = "${hotelWithItems.items.size} meals · From KES $startPrice",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = BellisTextMuted
                                     )
                                 }
-                            }
-                            Column(modifier = Modifier.padding(14.dp)) {
-                                Text(
-                                    text = hotel.name,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = BellisTextPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Spacer(modifier = Modifier.height(3.dp))
-                                val startPrice = hotelWithItems.items.minOfOrNull { it.priceKsh } ?: 20
-                                Text(
-                                    text = "${hotelWithItems.items.size} meals · From KES $startPrice",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = BellisTextMuted
-                                )
                             }
                         }
                     }

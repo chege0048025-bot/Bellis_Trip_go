@@ -60,6 +60,7 @@ import com.example.data.local.MenuItemEntity
 import com.example.data.local.OfflineCacheMetadataEntity
 import com.example.domain.CartItem
 import com.example.ui.components.EmptyPlaceholderState
+import com.example.ui.components.FoodDirectorySkeletonList
 import com.example.ui.components.GlassCard
 import com.example.ui.components.HotelCoverImage
 import com.example.ui.components.OfflineCacheStatusBanner
@@ -76,6 +77,7 @@ import com.example.ui.theme.BellisTextSecondary
 @Composable
 fun FoodDirectoryScreen(
     hotels: List<HotelWithMenuItems>,
+    isCatalogLoading: Boolean = false,
     isOnline: Boolean = true,
     cacheMetadata: OfflineCacheMetadataEntity = OfflineCacheMetadataEntity(),
     onRefreshCache: () -> Unit = {},
@@ -495,7 +497,11 @@ fun FoodDirectoryScreen(
             }
         }
 
-        if (filteredHotels.isEmpty()) {
+        if (isCatalogLoading && hotels.isEmpty()) {
+            item {
+                FoodDirectorySkeletonList()
+            }
+        } else if (filteredHotels.isEmpty()) {
             item {
                 Column(
                     modifier = Modifier.padding(horizontal = 20.dp),

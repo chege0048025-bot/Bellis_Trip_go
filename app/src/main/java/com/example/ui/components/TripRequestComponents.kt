@@ -30,7 +30,6 @@ import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -176,16 +175,7 @@ fun SavedTripRequestsSection(
 
         when (val loadState = state.loadState) {
             is TripRequestsLoadState.Loading -> {
-                GlassCard(modifier = Modifier.fillMaxWidth()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(28.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator(color = BellisGold)
-                    }
-                }
+                TripRequestsSkeletonList()
             }
 
             is TripRequestsLoadState.Error -> {
