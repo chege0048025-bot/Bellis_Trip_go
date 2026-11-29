@@ -37,13 +37,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.local.HotelEntity
 import com.example.data.local.HotelReviewEntity
+import com.example.ui.theme.BellisCardElevated
+import com.example.ui.theme.BellisDarkText
 import com.example.ui.theme.BellisGlassBorder
 import com.example.ui.theme.BellisGold
-import com.example.ui.theme.BellisLime
-import com.example.ui.theme.BellisPureBlack
 import com.example.ui.theme.BellisTextMuted
 import com.example.ui.theme.BellisTextPrimary
 import com.example.ui.theme.BellisTextSecondary
@@ -83,7 +84,7 @@ fun HotelReviewsSection(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.Bottom
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                 Text("STUDENT FEEDBACK", style = MaterialTheme.typography.labelMedium, color = BellisGold)
                 Text("Ratings & Reviews", style = MaterialTheme.typography.headlineMedium, color = BellisTextPrimary)
             }
@@ -101,7 +102,9 @@ fun HotelReviewsSection(
                     Text(
                         text = "${hotel.rating} (${hotel.reviewCount})",
                         style = MaterialTheme.typography.labelLarge,
-                        color = BellisGold
+                        color = BellisGold,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }
@@ -161,7 +164,7 @@ fun HotelReviewsSection(
                             onSubmitReview(hotel.id, hotel.name, selectedStars, comment)
                         },
                         shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisPureBlack),
+                        colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisDarkText),
                         modifier = Modifier
                             .fillMaxWidth()
                             .minimumInteractiveComponentSize()
@@ -170,6 +173,8 @@ fun HotelReviewsSection(
                         Text(
                             text = if (existingUserReview != null) "Update Review" else "Post Rating",
                             style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            softWrap = false,
                             modifier = Modifier.padding(vertical = 6.dp)
                         )
                     }
@@ -179,7 +184,7 @@ fun HotelReviewsSection(
             GlassCard(
                 modifier = Modifier.fillMaxWidth(),
                 borderColor = BellisGold.copy(alpha = 0.25f),
-                containerColor = BellisGold.copy(alpha = 0.06f)
+                containerColor = BellisCardElevated
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
@@ -209,7 +214,13 @@ fun HotelReviewsSection(
                             .minimumInteractiveComponentSize()
                             .testTag("review_sign_in_button")
                     ) {
-                        Text("Sign in to rate ${hotel.name}", color = BellisGold)
+                        Text(
+                            text = "Sign in to rate ${hotel.name}",
+                            color = BellisGold,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
@@ -256,7 +267,7 @@ fun HotelReviewsSection(
                                     Text(
                                         text = "${review.stars}.0 ★",
                                         style = MaterialTheme.typography.labelLarge,
-                                        color = BellisLime
+                                        color = BellisGold
                                     )
                                     Text(
                                         text = "· $dateText",

@@ -1,7 +1,9 @@
 package com.example
 
+import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
@@ -19,14 +21,15 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocalShipping
@@ -59,11 +62,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -101,9 +108,11 @@ import com.example.ui.screens.MoveScreen
 import com.example.ui.screens.OrderHistoryScreen
 import com.example.ui.screens.ProfileScreen
 import com.example.ui.theme.BellisBlack
+import com.example.ui.theme.BellisCardElevated
+import com.example.ui.theme.BellisDarkText
 import com.example.ui.theme.BellisGlassBorder
+import com.example.ui.theme.BellisGlassSurface
 import com.example.ui.theme.BellisGold
-import com.example.ui.theme.BellisPureBlack
 import com.example.ui.theme.BellisTextMuted
 import com.example.ui.theme.BellisTextPrimary
 import com.example.ui.theme.BellisTripsTheme
@@ -111,7 +120,10 @@ import com.example.ui.theme.BellisTripsTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+        )
         setContent {
             BellisTripsTheme {
                 BellisTripsAppRoot()
@@ -159,6 +171,13 @@ fun BellisTripsAppRoot(
     val isOrdersLoading by viewModel.isOrdersLoading.collectAsStateWithLifecycle()
     val welcomeVisible by viewModel.welcomeBannerVisible.collectAsStateWithLifecycle()
     val tripState by tripViewModel.uiState.collectAsStateWithLifecycle()
+    val currentUserOrders = remember(orders, profile.isSignedIn, profile.email) {
+        if (profile.isSignedIn && profile.email.isNotBlank()) {
+            orders.filter { it.accountEmail.equals(profile.email, ignoreCase = true) }
+        } else {
+            orders.filter { it.accountEmail.isBlank() }
+        }
+    }
 
     LaunchedEffect(profile.phone) {
         tripViewModel.prefillContactPhoneIfBlank(profile.phone)
@@ -207,11 +226,23 @@ fun BellisTripsAppRoot(
         modifier = Modifier
             .fillMaxSize()
             .background(BellisBlack)
+            .drawBehind {
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            BellisGold.copy(alpha = 0.08f),
+                            Color.Transparent
+                        ),
+                        center = Offset(size.width * 0.5f, 0f),
+                        radius = size.width * 0.95f
+                    )
+                )
+            }
     ) {
         val useRail = maxWidth >= 600.dp
 
         Scaffold(
-            containerColor = BellisBlack,
+            containerColor = Color.Transparent,
             contentWindowInsets = WindowInsets.safeDrawing,
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             bottomBar = {
@@ -226,7 +257,7 @@ fun BellisTripsAppRoot(
                             )
                         }
                         Surface(
-                            color = Color(0xFF111311).copy(alpha = 0.94f),
+                            color = BellisGlassSurface.copy(alpha = 0.96f),
                             border = BorderStroke(1.dp, BellisGlassBorder),
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -254,8 +285,8 @@ fun BellisTripsAppRoot(
                                             if (item.route == CartRoute && cartPricing.count > 0) {
                                                 BadgedBox(
                                                     badge = {
-                                                        Badge(containerColor = BellisGold, contentColor = BellisPureBlack) {
-                                                            Text("${cartPricing.count}")
+                                                        Badge(containerColor = BellisGold, contentColor = BellisDarkText) {
+                                                            Text("${cartPricing.count}", maxLines = 1, softWrap = false)
                                                         }
                                                     }
                                                 ) {
@@ -271,9 +302,17 @@ fun BellisTripsAppRoot(
                                                 )
                                             }
                                         },
-                                        label = { Text(item.label, style = MaterialTheme.typography.labelSmall) },
+                                        label = {
+                                            Text(
+                                                text = item.label,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        },
                                         colors = NavigationBarItemDefaults.colors(
-                                            selectedIconColor = BellisPureBlack,
+                                            selectedIconColor = BellisDarkText,
                                             selectedTextColor = BellisGold,
                                             indicatorColor = BellisGold,
                                             unselectedIconColor = BellisTextMuted,
@@ -295,41 +334,74 @@ fun BellisTripsAppRoot(
             ) {
                 if (useRail && !isTopBarHidden) {
                     NavigationRail(
-                        containerColor = Color(0xFF111311),
+                        containerColor = BellisGlassSurface,
                         contentColor = BellisTextPrimary,
                         modifier = Modifier.fillMaxHeight()
                     ) {
-                        Spacer(modifier = Modifier.weight(0.2f))
-                        navItems.forEach { item ->
-                            val selected = when (item.route) {
-                                HomeRoute -> currentDestination?.hasRoute<HomeRoute>() == true
-                                FoodDirectoryRoute -> currentDestination?.hasRoute<FoodDirectoryRoute>() == true
-                                MoveRoute -> currentDestination?.hasRoute<MoveRoute>() == true
-                                CartRoute -> currentDestination?.hasRoute<CartRoute>() == true
-                                ProfileRoute -> currentDestination?.hasRoute<ProfileRoute>() == true
-                                else -> false
+                        Column(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .verticalScroll(rememberScrollState()),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            navItems.forEach { item ->
+                                val selected = when (item.route) {
+                                    HomeRoute -> currentDestination?.hasRoute<HomeRoute>() == true
+                                    FoodDirectoryRoute -> currentDestination?.hasRoute<FoodDirectoryRoute>() == true ||
+                                        currentDestination?.hasRoute<HotelDetailRoute>() == true ||
+                                        currentDestination?.hasRoute<MarketRoute>() == true
+                                    MoveRoute -> currentDestination?.hasRoute<MoveRoute>() == true
+                                    CartRoute -> currentDestination?.hasRoute<CartRoute>() == true
+                                    ProfileRoute -> currentDestination?.hasRoute<ProfileRoute>() == true ||
+                                        currentDestination?.hasRoute<OrderHistoryRoute>() == true
+                                    else -> false
+                                }
+                                NavigationRailItem(
+                                    selected = selected,
+                                    onClick = { navigateTopLevel(item.route) },
+                                    icon = {
+                                        if (item.route == CartRoute && cartPricing.count > 0) {
+                                            BadgedBox(
+                                                badge = {
+                                                    Badge(containerColor = BellisGold, contentColor = BellisDarkText) {
+                                                        Text("${cartPricing.count}", maxLines = 1, softWrap = false)
+                                                    }
+                                                }
+                                            ) {
+                                                Icon(
+                                                    imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+                                                    contentDescription = item.label
+                                                )
+                                            }
+                                        } else {
+                                            Icon(
+                                                imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+                                                contentDescription = item.label
+                                            )
+                                        }
+                                    },
+                                    label = {
+                                        Text(
+                                            text = item.label,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    },
+                                    colors = NavigationRailItemDefaults.colors(
+                                        selectedIconColor = BellisDarkText,
+                                        selectedTextColor = BellisGold,
+                                        indicatorColor = BellisGold,
+                                        unselectedIconColor = BellisTextMuted,
+                                        unselectedTextColor = BellisTextMuted
+                                    ),
+                                    modifier = Modifier.testTag("${item.tag}_rail")
+                                )
                             }
-                            NavigationRailItem(
-                                selected = selected,
-                                onClick = { navigateTopLevel(item.route) },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
-                                        contentDescription = item.label
-                                    )
-                                },
-                                label = { Text(item.label) },
-                                colors = NavigationRailItemDefaults.colors(
-                                    selectedIconColor = BellisPureBlack,
-                                    selectedTextColor = BellisGold,
-                                    indicatorColor = BellisGold,
-                                    unselectedIconColor = BellisTextMuted,
-                                    unselectedTextColor = BellisTextMuted
-                                ),
-                                modifier = Modifier.testTag("${item.tag}_rail")
-                            )
+                            Spacer(modifier = Modifier.height(12.dp))
                         }
-                        Spacer(modifier = Modifier.weight(1f))
                     }
                 }
 
@@ -360,7 +432,7 @@ fun BellisTripsAppRoot(
                             composable<HomeRoute> {
                                 HomeScreen(
                                     hotels = hotels,
-                                    orders = orders,
+                                    orders = currentUserOrders,
                                     isCatalogLoading = isCatalogLoading,
                                     selectedLocation = profile.defaultLocation,
                                     bellisPoints = profile.bellisPoints,
@@ -441,9 +513,14 @@ fun BellisTripsAppRoot(
                                     onBack = { navController.popBackStack() },
                                     onUpdatePickup = tripViewModel::updatePickupLocation,
                                     onUpdateDestination = tripViewModel::updateDestination,
+                                    onSwapRoute = tripViewModel::swapRouteLocations,
+                                    onSetScheduledMode = tripViewModel::setScheduledMode,
+                                    onUpdateScheduledDate = tripViewModel::updateScheduledDate,
+                                    onUpdateScheduledTimeWindow = tripViewModel::updateScheduledTimeWindow,
                                     onUpdateServiceType = tripViewModel::updateServiceType,
                                     onUpdateCategory = tripViewModel::updateItemCategory,
                                     onUpdateDescription = tripViewModel::updateItemDescription,
+                                    onAppendQuickNote = tripViewModel::appendQuickNote,
                                     onUpdatePricingMode = tripViewModel::updatePricingMode,
                                     onUpdateZoneIndex = tripViewModel::updateZoneIndex,
                                     onUpdateDistanceKm = tripViewModel::updateDistanceKm,
@@ -454,7 +531,11 @@ fun BellisTripsAppRoot(
                                         tripViewModel.submitTripViaWhatsApp(
                                             customerName = profile.name,
                                             onWhatsAppMessageReady = { msg ->
-                                                launchWhatsAppMessage(context, msg)
+                                                launchWhatsAppMessage(
+                                                    context = context,
+                                                    messageText = msg,
+                                                    onMissingWhatsApp = viewModel::notifyUser
+                                                )
                                             }
                                         )
                                     },
@@ -474,7 +555,11 @@ fun BellisTripsAppRoot(
                                             trip = trip,
                                             customerName = profile.name
                                         )
-                                        launchWhatsAppMessage(context, msg)
+                                        launchWhatsAppMessage(
+                                            context = context,
+                                            messageText = msg,
+                                            onMissingWhatsApp = viewModel::notifyUser
+                                        )
                                     }
                                 )
                             }
@@ -487,6 +572,7 @@ fun BellisTripsAppRoot(
                                     onUpdateQty = viewModel::updateCartQuantity,
                                     onToggleRedeemRewards = viewModel::setRedeemRewards,
                                     onOpenAuth = { navController.navigate(AuthRoute) },
+                                    onShowMessage = viewModel::notifyUser,
                                     onPlaceOrder = viewModel::placeOrder
                                 )
                             }
@@ -494,7 +580,7 @@ fun BellisTripsAppRoot(
                             composable<ProfileRoute> {
                                 ProfileScreen(
                                     profile = profile,
-                                    orders = orders,
+                                    orders = currentUserOrders,
                                     referrals = referrals,
                                     isAdminEmailAuthorized = isAdminEmailAuthorized,
                                     adminSecurity = adminSecurity,
@@ -580,6 +666,19 @@ fun BellisTripsAppRoot(
                                 )
                             }
                         }
+
+                        AnimatedVisibility(
+                            visible = useRail && !isTopBarHidden && cartPricing.count > 0 && !isCartRoute
+                        ) {
+                            FloatingCartBar(
+                                count = cartPricing.count,
+                                totalKsh = cartPricing.grandTotalKsh,
+                                onClick = { navigateTopLevel(CartRoute) },
+                                modifier = Modifier
+                                    .align(Alignment.CenterHorizontally)
+                                    .padding(horizontal = 20.dp, vertical = 10.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -627,35 +726,63 @@ private fun FloatingCartBar(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(22.dp),
-        color = Color(0xFF18180E),
-        border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.35f)),
+        shape = CircleShape,
+        color = BellisCardElevated,
+        tonalElevation = 6.dp,
+        shadowElevation = 8.dp,
+        border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.45f)),
         modifier = modifier
+            .widthIn(max = 560.dp)
             .fillMaxWidth()
             .testTag("floating_checkout_bar")
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
+                modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Icon(Icons.Filled.ShoppingBag, contentDescription = null, tint = BellisGold, modifier = Modifier.size(20.dp))
+                Surface(
+                    shape = CircleShape,
+                    color = BellisGold.copy(alpha = 0.16f),
+                    modifier = Modifier.size(34.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Filled.ShoppingBag,
+                            contentDescription = null,
+                            tint = BellisGold,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
                 Text(
                     text = "$count item${if (count > 1) "s" else ""} · KES $totalKsh",
                     style = MaterialTheme.typography.titleMedium,
-                    color = BellisTextPrimary
+                    color = BellisTextPrimary,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            Surface(shape = CircleShape, color = BellisGold) {
+            Surface(
+                shape = CircleShape,
+                color = BellisGold
+            ) {
                 Text(
                     text = "Checkout →",
                     style = MaterialTheme.typography.labelLarge,
-                    color = BellisPureBlack,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                    color = BellisDarkText,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp)
                 )
             }
         }

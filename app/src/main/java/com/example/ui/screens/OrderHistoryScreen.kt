@@ -43,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.local.OfflineCacheMetadataEntity
@@ -53,11 +54,12 @@ import com.example.ui.components.GlassCard
 import com.example.ui.components.OfflineCacheStatusBanner
 import com.example.ui.components.OrderHistorySkeletonList
 import com.example.ui.components.PageHeader
+import com.example.ui.theme.BellisCard
+import com.example.ui.theme.BellisDarkText
 import com.example.ui.theme.BellisError
 import com.example.ui.theme.BellisGlassBorder
 import com.example.ui.theme.BellisGold
-import com.example.ui.theme.BellisLime
-import com.example.ui.theme.BellisPureBlack
+import com.example.ui.theme.BellisSuccess
 import com.example.ui.theme.BellisTextMuted
 import com.example.ui.theme.BellisTextPrimary
 import com.example.ui.theme.BellisTextSecondary
@@ -145,23 +147,25 @@ fun OrderHistoryScreen(
                         Text(
                             text = "Sign in to view your Order History",
                             style = MaterialTheme.typography.headlineMedium,
-                            color = BellisTextPrimary
+                            color = BellisTextPrimary,
+                            textAlign = TextAlign.Center
                         )
                         Text(
                             text = "Track past hotel deliveries, dates, statuses, and +5 Bellis Points earned per completed trip.",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = BellisTextSecondary
+                            color = BellisTextSecondary,
+                            textAlign = TextAlign.Center
                         )
                         Button(
                             onClick = onOpenAuth,
                             shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisPureBlack),
+                            colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisDarkText),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .minimumInteractiveComponentSize()
                                 .testTag("order_history_sign_in_button")
                         ) {
-                            Text("Sign in or Create Account", style = MaterialTheme.typography.labelLarge)
+                            Text("Sign in or Create Account", style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -178,7 +182,7 @@ fun OrderHistoryScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 HistoryStatCard("TRIPS", "${accountOrders.size}", BellisTextPrimary, Modifier.weight(1f))
-                HistoryStatCard("DELIVERED", "$deliveredCount", BellisLime, Modifier.weight(1f))
+                HistoryStatCard("DELIVERED", "$deliveredCount", BellisSuccess, Modifier.weight(1f))
                 HistoryStatCard("PTS EARNED", "+$pointsEarnedTotal", BellisGold, Modifier.weight(1f))
             }
         }
@@ -194,7 +198,7 @@ fun OrderHistoryScreen(
                     Surface(
                         onClick = { statusFilter = filter },
                         shape = CircleShape,
-                        color = if (active) BellisGold else Color.White.copy(alpha = 0.05f),
+                        color = if (active) BellisGold else BellisCard,
                         border = BorderStroke(1.dp, if (active) BellisGold else BellisGlassBorder),
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
@@ -203,7 +207,9 @@ fun OrderHistoryScreen(
                         Text(
                             text = filter,
                             style = MaterialTheme.typography.labelLarge,
-                            color = if (active) BellisPureBlack else BellisTextSecondary,
+                            color = if (active) BellisDarkText else BellisTextSecondary,
+                            maxLines = 1,
+                            softWrap = false,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
                         )
                     }
@@ -254,7 +260,7 @@ private fun OrderHistoryItemCard(
         if (order.orderType == "request") "Campus Errand / Scout" else "Njoro Partner Kitchen"
     }
     val statusColor = when (order.status) {
-        "delivered" -> BellisLime
+        "delivered" -> BellisSuccess
         "cancelled" -> BellisError
         else -> BellisGold
     }
@@ -300,6 +306,8 @@ private fun OrderHistoryItemCard(
                         text = order.status.replace('_', ' ').uppercase(),
                         style = MaterialTheme.typography.labelSmall,
                         color = statusColor,
+                        maxLines = 1,
+                        softWrap = false,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                     )
                 }
@@ -352,11 +360,13 @@ private fun OrderHistoryItemCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                     Text(
                         text = "KES ${order.totalKsh}",
                         style = MaterialTheme.typography.titleLarge,
-                        color = BellisGold
+                        color = BellisGold,
+                        maxLines = 1,
+                        softWrap = false
                     )
                     val rewardStatus = when {
                         order.rewardAwarded -> "+5 Bellis Points credited"
@@ -366,7 +376,9 @@ private fun OrderHistoryItemCard(
                     Text(
                         text = rewardStatus,
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (order.rewardAwarded) BellisLime else BellisTextMuted
+                        color = if (order.rewardAwarded) BellisSuccess else BellisTextMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
@@ -375,14 +387,14 @@ private fun OrderHistoryItemCard(
                         Button(
                             onClick = { onConfirmDelivered(order.id) },
                             shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(containerColor = BellisLime, contentColor = BellisPureBlack),
+                            colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisDarkText),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .testTag("history_confirm_delivered_${order.id}")
                         ) {
                             Icon(Icons.Filled.CheckCircle, contentDescription = null, modifier = Modifier.size(15.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Delivered", style = MaterialTheme.typography.labelLarge)
+                            Text("Delivered", style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
                         }
                     } else if (order.orderType == "food") {
                         OutlinedButton(
@@ -395,7 +407,7 @@ private fun OrderHistoryItemCard(
                         ) {
                             Icon(Icons.Filled.Replay, contentDescription = null, tint = BellisGold, modifier = Modifier.size(15.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Reorder", color = BellisGold, style = MaterialTheme.typography.labelLarge)
+                            Text("Reorder", color = BellisGold, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -412,10 +424,24 @@ private fun HistoryStatCard(
     modifier: Modifier = Modifier
 ) {
     GlassCard(modifier = modifier, cornerRadius = 18.dp) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Text(label, style = MaterialTheme.typography.labelSmall, color = BellisTextMuted)
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = BellisTextMuted,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
             Spacer(modifier = Modifier.height(4.dp))
-            Text(value, style = MaterialTheme.typography.headlineMedium, color = color)
+            Text(
+                text = value,
+                style = MaterialTheme.typography.headlineMedium,
+                color = color,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

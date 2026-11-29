@@ -48,10 +48,10 @@ fun rememberBellisShimmerBrush(): Brush {
     )
     return Brush.linearGradient(
         colors = listOf(
-            Color(0xFF171A14),
-            Color(0xFF2B3022),
-            Color(0xFF1E221A),
-            Color(0xFF171A14)
+            Color(0xFF171A21),
+            Color(0xFF282E3A),
+            Color(0xFF1E222B),
+            Color(0xFF171A21)
         ),
         start = Offset(x = translate - 280f, y = 0f),
         end = Offset(x = translate + 280f, y = 260f)

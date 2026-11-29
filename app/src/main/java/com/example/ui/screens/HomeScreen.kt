@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -7,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,6 +16,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,21 +26,29 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.LocalCafe
 import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.ShoppingBasket
 import androidx.compose.material.icons.filled.Star
@@ -77,11 +89,13 @@ import com.example.ui.components.GlassCard
 import com.example.ui.components.HomeCatalogSkeletonSection
 import com.example.ui.components.HotelCoverImage
 import com.example.ui.components.NotificationPreferencesCard
+import com.example.ui.theme.BellisBlack
 import com.example.ui.theme.BellisCard
+import com.example.ui.theme.BellisCardElevated
+import com.example.ui.theme.BellisDarkText
 import com.example.ui.theme.BellisGlassBorder
+import com.example.ui.theme.BellisGlassSurface
 import com.example.ui.theme.BellisGold
-import com.example.ui.theme.BellisLime
-import com.example.ui.theme.BellisPureBlack
 import com.example.ui.theme.BellisTextMuted
 import com.example.ui.theme.BellisTextPrimary
 import com.example.ui.theme.BellisTextSecondary
@@ -100,21 +114,21 @@ private val homeSlides = listOf(
         title = "Good food,\nzero queue.",
         body = "Find your next meal from the spots you already love.",
         showFoodBackdrop = true,
-        gradientColors = listOf(Color(0xFF2C2700), Color(0xFF14160D), BellisPureBlack)
+        gradientColors = listOf(Color(0xFF261F09), Color(0xFF171A21), BellisBlack)
     ),
     HomeSlide(
         eyebrow = "First trip bonus",
         title = "Your first delivery\nis on us.",
         body = "Get 40% off the first delivery fee and start earning Bellis Points.",
         showFoodBackdrop = false,
-        gradientColors = listOf(Color(0xFF392B00), Color(0xFF17150B), BellisPureBlack)
+        gradientColors = listOf(Color(0xFF2C2208), Color(0xFF171A21), BellisBlack)
     ),
     HomeSlide(
         eyebrow = "Quick errands",
         title = "Need it?\nWe move it.",
         body = "Groceries, parcels, documents and campus runs in one clever trip.",
         showFoodBackdrop = false,
-        gradientColors = listOf(Color(0xFF1A2514), Color(0xFF10140D), BellisPureBlack)
+        gradientColors = listOf(Color(0xFF1B202A), Color(0xFF171A21), BellisBlack)
     )
 )
 
@@ -147,6 +161,7 @@ fun HomeScreen(
 ) {
     var locationSheetOpen by remember { mutableStateOf(false) }
     var notificationsSheetOpen by remember { mutableStateOf(false) }
+    var promoBannerDismissed by remember { mutableStateOf(false) }
     val pagerState = rememberPagerState(pageCount = { homeSlides.size })
     val studentBudgetPicks = remember(hotels) {
         hotels.flatMap { entry ->
@@ -159,96 +174,123 @@ fun HomeScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 110.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp)
+        contentPadding = PaddingValues(bottom = 112.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Header Bar with Logo, Location Picker, Points, Profile
+        // Header Bar with Logo, Points Badge, Notifications, Profile & Location Selector
         item {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val isCompactWidth = maxWidth < 360.dp
+                val hPad = if (isCompactWidth) 16.dp else 20.dp
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = hPad)
+                        .padding(top = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    BellisLogo()
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Surface(
-                            onClick = { if (isSignedIn) onOpenProfile() else onOpenAuth() },
-                            shape = CircleShape,
-                            color = BellisGold.copy(alpha = 0.12f),
-                            border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.3f)),
+                        BellisLogo(
+                            compact = isCompactWidth && isSignedIn && bellisPoints >= 1000,
                             modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("bellis_points_pill")
+                                .weight(1f, fill = false)
+                                .padding(end = 8.dp)
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(if (isCompactWidth) 6.dp else 8.dp)
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            Surface(
+                                onClick = { if (isSignedIn) onOpenProfile() else onOpenAuth() },
+                                shape = CircleShape,
+                                color = BellisGold.copy(alpha = 0.14f),
+                                border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.35f)),
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("bellis_points_pill")
                             ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Star,
-                                    contentDescription = "Bellis Points",
-                                    tint = BellisGold,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Text(
-                                    text = if (isSignedIn) "$bellisPoints pts" else "Sign in",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = BellisGold
-                                )
+                                Row(
+                                    modifier = Modifier.padding(
+                                        horizontal = if (isCompactWidth) 10.dp else 12.dp,
+                                        vertical = 7.dp
+                                    ),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Star,
+                                        contentDescription = "Bellis Points",
+                                        tint = BellisGold,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = if (isSignedIn) "$bellisPoints pts" else "Sign in",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = BellisGold,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+
+                            IconButton(
+                                onClick = { notificationsSheetOpen = true },
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("home_notifications_button")
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(if (isCompactWidth) 40.dp else 44.dp)
+                                        .clip(CircleShape)
+                                        .background(BellisCard)
+                                        .border(1.dp, BellisGlassBorder, CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Notifications,
+                                        contentDescription = "Notification alerts",
+                                        tint = BellisGold,
+                                        modifier = Modifier.size(19.dp)
+                                    )
+                                }
+                            }
+
+                            IconButton(
+                                onClick = onOpenProfile,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .testTag("home_profile_button")
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(if (isCompactWidth) 40.dp else 44.dp)
+                                        .clip(CircleShape)
+                                        .background(BellisCard)
+                                        .border(1.dp, BellisGlassBorder, CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Person,
+                                        contentDescription = "Open profile",
+                                        tint = BellisTextPrimary,
+                                        modifier = Modifier.size(19.dp)
+                                    )
+                                }
                             }
                         }
-
-                        IconButton(
-                            onClick = { notificationsSheetOpen = true },
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .size(48.dp)
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.06f))
-                                .border(1.dp, BellisGlassBorder, CircleShape)
-                                .testTag("home_notifications_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Notifications,
-                                contentDescription = "Notification alerts",
-                                tint = BellisGold
-                            )
-                        }
-
-                        IconButton(
-                            onClick = onOpenProfile,
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .size(48.dp)
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.06f))
-                                .border(1.dp, BellisGlassBorder, CircleShape)
-                                .testTag("home_profile_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Person,
-                                contentDescription = "Open profile",
-                                tint = BellisTextPrimary
-                            )
-                        }
                     }
-                }
 
                 // Location Selector Row
                 Surface(
                     onClick = { locationSheetOpen = true },
-                    shape = RoundedCornerShape(18.dp),
-                    color = Color.White.copy(alpha = 0.045f),
+                    shape = RoundedCornerShape(16.dp),
+                    color = BellisCard,
                     border = BorderStroke(1.dp, BellisGlassBorder),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -256,105 +298,158 @@ fun HomeScreen(
                         .testTag("location_picker_button")
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.LocationOn,
-                                contentDescription = null,
-                                tint = BellisGold,
-                                modifier = Modifier.size(18.dp)
+                        Icon(
+                            imageVector = Icons.Filled.LocationOn,
+                            contentDescription = null,
+                            tint = BellisGold,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "DELIVER TO",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = BellisTextMuted,
+                                maxLines = 1,
+                                softWrap = false
                             )
-                            Column {
-                                Text(
-                                    text = "DELIVER TO",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = BellisTextMuted
-                                )
-                                Text(
-                                    text = selectedLocation.ifBlank { "Choose your campus spot" },
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = BellisTextPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
+                            Text(
+                                text = selectedLocation.ifBlank { "Choose your campus spot" },
+                                style = MaterialTheme.typography.titleMedium,
+                                color = BellisTextPrimary,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        Surface(
+                            shape = CircleShape,
+                            color = BellisGold.copy(alpha = 0.14f),
+                            border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.35f))
                         ) {
                             Text(
                                 text = "KES ${PricingEngine.deliveryFeeForLocation(selectedLocation)}",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = BellisGold
+                                color = BellisGold,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                             )
-                            Icon(
-                                imageVector = Icons.Filled.KeyboardArrowDown,
-                                contentDescription = "Change delivery location",
-                                tint = BellisTextMuted
+                        }
+                        Icon(
+                            imageVector = Icons.Filled.KeyboardArrowDown,
+                            contentDescription = "Change delivery location",
+                            tint = BellisTextMuted,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                // Modern Quick Search Trigger Pill
+                Surface(
+                    onClick = onOpenFood,
+                    shape = RoundedCornerShape(16.dp),
+                    color = BellisCardElevated,
+                    border = BorderStroke(1.dp, BellisGlassBorder),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .testTag("home_quick_search_pill")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Search,
+                            contentDescription = "Search kitchens and meals",
+                            tint = BellisGold,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = "Search kitchens, pilau, chapati, fries...",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = BellisTextMuted,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = BellisGold.copy(alpha = 0.14f)
+                        ) {
+                            Text(
+                                text = "Menu",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = BellisGold,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                             )
                         }
                     }
                 }
 
-                if (!isSignedIn) {
+                // Sleek, compact dismissible highlight banner so Hero + Menus stay high above the fold
+                if (!promoBannerDismissed && (!isSignedIn || !hasOrderedBefore)) {
+                    val bannerText = if (!isSignedIn) {
+                        "Sign in: earn +5 pts per delivery & 40% OFF first drop"
+                    } else {
+                        "Welcome Bonus: 40% OFF first delivery + 5 pts on arrival"
+                    }
                     Surface(
-                        onClick = onOpenAuth,
-                        shape = RoundedCornerShape(18.dp),
-                        color = BellisGold.copy(alpha = 0.1f),
-                        border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.35f)),
+                        onClick = { if (!isSignedIn) onOpenAuth() },
+                        shape = RoundedCornerShape(14.dp),
+                        color = BellisCard,
+                        border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.32f)),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("home_account_gate_banner")
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.AutoAwesome,
                                 contentDescription = null,
                                 tint = BellisGold,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = "Sign in to earn +5 Bellis Points per completed delivery, get 40% OFF first delivery & rate hotels.",
+                                text = bannerText,
                                 style = MaterialTheme.typography.labelLarge,
-                                color = BellisGold
+                                color = BellisGold,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
                             )
-                        }
-                    }
-                } else if (!hasOrderedBefore) {
-                    Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = BellisGold.copy(alpha = 0.1f),
-                        border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.35f)),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.AutoAwesome,
-                                contentDescription = null,
-                                tint = BellisGold,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = "Welcome Bonus! 40% OFF your first delivery + earn +5 pts once delivered.",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = BellisGold
-                            )
+                            IconButton(
+                                onClick = { promoBannerDismissed = true },
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("dismiss_promo_banner")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = "Dismiss promo banner",
+                                    tint = BellisTextMuted,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -365,6 +460,7 @@ fun HomeScreen(
                         isSignedIn = isSignedIn,
                         onConfirmDelivered = onConfirmDelivered
                     )
+                }
                 }
             }
         }
@@ -380,9 +476,9 @@ fun HomeScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(260.dp)
-                        .clip(RoundedCornerShape(30.dp))
-                        .border(1.dp, BellisGlassBorder, RoundedCornerShape(30.dp))
+                        .heightIn(min = 216.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .border(1.dp, BellisGlassBorder, RoundedCornerShape(24.dp))
                         .background(Brush.linearGradient(slide.gradientColors))
                 ) {
                     if (slide.showFoodBackdrop) {
@@ -391,23 +487,23 @@ fun HomeScreen(
                             contentDescription = "Fresh Kenyan pilau, chapati, fries and burgers",
                             contentScale = ContentScale.Crop,
                             alpha = 0.42f,
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier.matchParentSize()
                         )
                     }
                     Box(
                         modifier = Modifier
-                            .fillMaxSize()
+                            .matchParentSize()
                             .background(
                                 Brush.verticalGradient(
-                                    listOf(Color.Transparent, BellisPureBlack.copy(alpha = 0.92f))
+                                    listOf(Color.Transparent, BellisBlack.copy(alpha = 0.92f))
                                 )
                             )
                     )
                     Column(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .padding(22.dp),
-                        verticalArrangement = Arrangement.SpaceBetween
+                            .fillMaxWidth()
+                            .padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -422,7 +518,9 @@ fun HomeScreen(
                             Text(
                                 text = slide.eyebrow.uppercase(),
                                 style = MaterialTheme.typography.labelMedium,
-                                color = BellisGold
+                                color = BellisGold,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                         Column {
@@ -431,20 +529,21 @@ fun HomeScreen(
                                 style = MaterialTheme.typography.headlineLarge,
                                 color = BellisTextPrimary
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = slide.body,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = BellisTextSecondary,
-                                maxLines = 2
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
                             )
-                            Spacer(modifier = Modifier.height(14.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
                             Button(
                                 onClick = if (page == 2) onOpenMove else onOpenFood,
                                 shape = CircleShape,
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (page == 0) BellisLime else BellisGold,
-                                    contentColor = BellisPureBlack
+                                    containerColor = BellisGold,
+                                    contentColor = BellisDarkText
                                 ),
                                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
                                 modifier = Modifier
@@ -453,7 +552,9 @@ fun HomeScreen(
                             ) {
                                 Text(
                                     text = if (page == 2) "Move something" else "Feed me",
-                                    style = MaterialTheme.typography.labelLarge
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Icon(
@@ -466,6 +567,28 @@ fun HomeScreen(
                     }
                 }
             }
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                repeat(homeSlides.size) { idx ->
+                    val active = pagerState.currentPage == idx
+                    val dotWidth by animateDpAsState(
+                        targetValue = if (active) 22.dp else 7.dp,
+                        label = "heroDotWidth"
+                    )
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 3.dp)
+                            .height(6.dp)
+                            .width(dotWidth)
+                            .clip(CircleShape)
+                            .background(if (active) BellisGold else BellisGlassBorder)
+                    )
+                }
+            }
         }
 
         // Browse by Mood Chips
@@ -475,7 +598,9 @@ fun HomeScreen(
                     Text(
                         text = "BROWSE BY MOOD",
                         style = MaterialTheme.typography.labelMedium,
-                        color = BellisGold
+                        color = BellisGold,
+                        maxLines = 1,
+                        softWrap = false
                     )
                     Text(
                         text = "What are you after?",
@@ -483,12 +608,19 @@ fun HomeScreen(
                         color = BellisTextPrimary
                     )
                 }
-                val moods = listOf("Food", "Breakfast", "Groceries", "Medics", "Documents", "Parcels")
+                val moods = listOf(
+                    "Food" to Icons.Filled.Restaurant,
+                    "Breakfast" to Icons.Filled.LocalCafe,
+                    "Groceries" to Icons.Filled.ShoppingBasket,
+                    "Medics" to Icons.Filled.MedicalServices,
+                    "Documents" to Icons.Filled.Description,
+                    "Parcels" to Icons.Filled.Inventory2
+                )
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(moods) { mood ->
+                    items(moods) { (mood, moodIcon) ->
                         Surface(
                             onClick = {
                                 when (mood) {
@@ -498,18 +630,31 @@ fun HomeScreen(
                                 }
                             },
                             shape = CircleShape,
-                            color = Color.White.copy(alpha = 0.055f),
+                            color = BellisCard,
                             border = BorderStroke(1.dp, BellisGlassBorder),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .testTag("mood_chip_$mood")
                         ) {
-                            Text(
-                                text = mood,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = BellisTextPrimary,
-                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp)
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = moodIcon,
+                                    contentDescription = null,
+                                    tint = BellisGold,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = mood,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = BellisTextPrimary,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
                         }
                     }
                 }
@@ -527,9 +672,9 @@ fun HomeScreen(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(144.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .border(1.dp, BellisGlassBorder, RoundedCornerShape(24.dp))
+                        .heightIn(min = 136.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                        .border(1.dp, BellisGlassBorder, RoundedCornerShape(22.dp))
                         .clickable(onClick = onOpenFood)
                         .testTag("home_card_eat_in")
                 ) {
@@ -537,29 +682,29 @@ fun HomeScreen(
                         painter = painterResource(id = R.drawable.img_campus_mess),
                         contentDescription = "Cozy spots nearby",
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.matchParentSize()
                     )
                     Box(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .background(Brush.verticalGradient(listOf(Color.Transparent, BellisPureBlack)))
+                            .matchParentSize()
+                            .background(Brush.verticalGradient(listOf(Color.Transparent, BellisBlack)))
                     )
                     Column(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
                             .padding(14.dp)
                     ) {
-                        Text("EAT IN", style = MaterialTheme.typography.labelMedium, color = BellisGold)
-                        Text("Cozy spots nearby", style = MaterialTheme.typography.titleMedium, color = BellisTextPrimary)
+                        Text("EAT IN", style = MaterialTheme.typography.labelMedium, color = BellisGold, maxLines = 1, softWrap = false)
+                        Text("Cozy spots nearby", style = MaterialTheme.typography.titleMedium, color = BellisTextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
 
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(144.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .border(1.dp, BellisGlassBorder, RoundedCornerShape(24.dp))
+                        .heightIn(min = 136.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                        .border(1.dp, BellisGlassBorder, RoundedCornerShape(22.dp))
                         .clickable(onClick = onOpenMove)
                         .testTag("home_card_errands")
                 ) {
@@ -567,20 +712,20 @@ fun HomeScreen(
                         painter = painterResource(id = R.drawable.img_delivery_scooter),
                         contentDescription = "Campus errands",
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.matchParentSize()
                     )
                     Box(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .background(Brush.verticalGradient(listOf(Color.Transparent, BellisPureBlack)))
+                            .matchParentSize()
+                            .background(Brush.verticalGradient(listOf(Color.Transparent, BellisBlack)))
                     )
                     Column(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
                             .padding(14.dp)
                     ) {
-                        Text("ERRANDS", style = MaterialTheme.typography.labelMedium, color = BellisGold)
-                        Text("We move it", style = MaterialTheme.typography.titleMedium, color = BellisTextPrimary)
+                        Text("ERRANDS", style = MaterialTheme.typography.labelMedium, color = BellisGold, maxLines = 1, softWrap = false)
+                        Text("Schedule a trip", style = MaterialTheme.typography.titleMedium, color = BellisTextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -599,21 +744,25 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.Bottom
                     ) {
-                        Column {
-                            Text("POPULAR NEARBY", style = MaterialTheme.typography.labelMedium, color = BellisGold)
-                            Text("Campus favorites", style = MaterialTheme.typography.headlineMedium, color = BellisTextPrimary)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("POPULAR NEARBY", style = MaterialTheme.typography.labelMedium, color = BellisGold, maxLines = 1, softWrap = false)
+                            Text("Campus favorites", style = MaterialTheme.typography.headlineMedium, color = BellisTextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Surface(
                             onClick = onOpenFood,
                             shape = CircleShape,
-                            color = Color.Transparent,
+                            color = BellisCard,
                             border = BorderStroke(1.dp, BellisGlassBorder),
-                            modifier = Modifier.testTag("home_view_all_hotels")
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("home_view_all_hotels")
                         ) {
                             Text(
                                 text = "Browse all",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = BellisTextSecondary,
+                                maxLines = 1,
+                                softWrap = false,
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                             )
                         }
@@ -666,7 +815,7 @@ fun HomeScreen(
                                     }
                                     Surface(
                                         shape = CircleShape,
-                                        color = Color.Black.copy(alpha = 0.68f),
+                                        color = BellisBlack.copy(alpha = 0.78f),
                                         modifier = Modifier
                                             .align(Alignment.BottomStart)
                                             .padding(10.dp)
@@ -676,6 +825,8 @@ fun HomeScreen(
                                             text = "${hotel.rating} ★$countTag",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = BellisGold,
+                                            maxLines = 1,
+                                            softWrap = false,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                         )
                                     }
@@ -693,7 +844,9 @@ fun HomeScreen(
                                     Text(
                                         text = "${hotelWithItems.items.size} meals · From KES $startPrice",
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = BellisTextMuted
+                                        color = BellisTextMuted,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
@@ -708,7 +861,7 @@ fun HomeScreen(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(modifier = Modifier.padding(horizontal = 20.dp)) {
-                        Text("CAMPUS DEALS", style = MaterialTheme.typography.labelMedium, color = BellisLime)
+                        Text("CAMPUS DEALS", style = MaterialTheme.typography.labelMedium, color = BellisGold, maxLines = 1, softWrap = false)
                         Text("Student budget picks", style = MaterialTheme.typography.headlineMedium, color = BellisTextPrimary)
                     }
                     LazyRow(
@@ -718,7 +871,7 @@ fun HomeScreen(
                         items(studentBudgetPicks, key = { "deal_${it.second.id}" }) { (hotel, item) ->
                             GlassCard(
                                 onClick = { onOpenHotel(hotel.id) },
-                                cornerRadius = 22.dp,
+                                cornerRadius = 20.dp,
                                 modifier = Modifier
                                     .width(210.dp)
                                     .testTag("home_budget_deal_${item.id}")
@@ -750,7 +903,9 @@ fun HomeScreen(
                                         Text(
                                             text = "KES ${item.priceKsh}",
                                             style = MaterialTheme.typography.titleMedium,
-                                            color = BellisGold
+                                            color = BellisGold,
+                                            maxLines = 1,
+                                            softWrap = false
                                         )
                                         Surface(
                                             onClick = {
@@ -770,12 +925,18 @@ fun HomeScreen(
                                             modifier = Modifier.minimumInteractiveComponentSize()
                                         ) {
                                             Row(
-                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                                             ) {
-                                                Icon(Icons.Filled.Add, contentDescription = "Quick add ${item.name}", tint = BellisPureBlack, modifier = Modifier.size(14.dp))
-                                                Text("Add", style = MaterialTheme.typography.labelLarge, color = BellisPureBlack)
+                                                Icon(Icons.Filled.Add, contentDescription = "Quick add ${item.name}", tint = BellisDarkText, modifier = Modifier.size(14.dp))
+                                                Text(
+                                                    text = "Add",
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    color = BellisDarkText,
+                                                    maxLines = 1,
+                                                    softWrap = false
+                                                )
                                             }
                                         }
                                     }
@@ -916,12 +1077,14 @@ fun HomeScreen(
     if (locationSheetOpen) {
         ModalBottomSheet(
             onDismissRequest = { locationSheetOpen = false },
-            containerColor = Color(0xFF111311),
+            containerColor = BellisCard,
             contentColor = BellisTextPrimary
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .navigationBarsPadding()
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -937,7 +1100,7 @@ fun HomeScreen(
                             locationSheetOpen = false
                         },
                         shape = RoundedCornerShape(16.dp),
-                        color = if (isSelected) BellisGold.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.04f),
+                        color = if (isSelected) BellisGold.copy(alpha = 0.14f) else BellisGlassSurface,
                         border = BorderStroke(1.dp, if (isSelected) BellisGold else BellisGlassBorder),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -949,15 +1112,26 @@ fun HomeScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(spot, style = MaterialTheme.typography.titleMedium, color = BellisTextPrimary)
+                            Text(
+                                text = spot,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = BellisTextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 10.dp)
+                            )
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(
-                                    "KES ${PricingEngine.deliveryFeeForLocation(spot)}",
+                                    text = "KES ${PricingEngine.deliveryFeeForLocation(spot)}",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = BellisGold
+                                    color = BellisGold,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                                 if (isSelected) {
                                     Icon(
@@ -978,12 +1152,14 @@ fun HomeScreen(
     if (notificationsSheetOpen) {
         ModalBottomSheet(
             onDismissRequest = { notificationsSheetOpen = false },
-            containerColor = Color(0xFF111311),
+            containerColor = BellisCard,
             contentColor = BellisTextPrimary
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .navigationBarsPadding()
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 28.dp)
             ) {

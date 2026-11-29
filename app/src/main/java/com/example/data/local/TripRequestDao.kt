@@ -18,6 +18,12 @@ interface TripRequestDao {
     @Query("SELECT * FROM trip_requests WHERE serviceType = :serviceType ORDER BY createdAtMillis DESC")
     fun observeTripRequestsByServiceType(serviceType: String): Flow<List<TripRequestEntity>>
 
+    @Query("SELECT * FROM trip_requests WHERE isScheduled = 1 ORDER BY scheduledForMillis ASC, createdAtMillis DESC")
+    fun observeScheduledTripRequests(): Flow<List<TripRequestEntity>>
+
+    @Query("SELECT COUNT(*) FROM trip_requests WHERE isScheduled = 1 AND status NOT IN ('completed', 'cancelled')")
+    fun observeActiveScheduledCount(): Flow<Int>
+
     @Query("SELECT * FROM trip_requests WHERE id = :id LIMIT 1")
     suspend fun getTripRequestById(id: Long): TripRequestEntity?
 
@@ -40,6 +46,26 @@ interface TripRequestDao {
         id: Long,
         status: String,
         runner: String? = null,
+        updatedAtMillis: Long = System.currentTimeMillis()
+    )
+
+    @Query(
+        """
+        UPDATE trip_requests
+        SET isScheduled = :isScheduled,
+            scheduledDateLabel = :dateLabel,
+            scheduledTimeWindow = :timeWindow,
+            scheduledForMillis = :scheduledForMillis,
+            updatedAtMillis = :updatedAtMillis
+        WHERE id = :id
+        """
+    )
+    suspend fun updateTripSchedule(
+        id: Long,
+        isScheduled: Boolean,
+        dateLabel: String,
+        timeWindow: String,
+        scheduledForMillis: Long,
         updatedAtMillis: Long = System.currentTimeMillis()
     )
 

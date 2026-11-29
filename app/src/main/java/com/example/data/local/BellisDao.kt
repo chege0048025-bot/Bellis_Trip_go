@@ -191,8 +191,11 @@ interface BellisDao {
     ): DeliveryRewardOutcome {
         val order = getOrderById(orderId) ?: return DeliveryRewardOutcome(0, 0, false)
         val profile = getProfileOnce() ?: UserProfileEntity()
-        val hasAccount = order.accountEmail.isNotBlank() || profile.isSignedIn
-        val customerEmailLower = (order.accountEmail.ifBlank { profile.email }).trim().lowercase()
+        val customerEmailLower = order.accountEmail.trim().lowercase()
+        val hasAccount = customerEmailLower.isNotBlank()
+        val customerMatchesActiveProfile = hasAccount &&
+            profile.isSignedIn &&
+            profile.email.trim().equals(customerEmailLower, ignoreCase = true)
 
         var pointsAwarded = 0
         var pointsRefunded = 0
@@ -201,49 +204,49 @@ interface BellisDao {
         var creditedReferrerEmail = ""
         var nextRewardAwarded = order.rewardAwarded
         var nextRewardsRedeemed = order.rewardsRedeemed
-        var nextPoints = profile.bellisPoints
-        var nextHasOrderedBefore = profile.hasOrderedBefore
-        var nextReferralCount = profile.referralCount
-        var nextReferralBonusEarned = profile.referralBonusEarned
+        var customerMarkedOrdered = false
 
-        // Only award +5 points once when order is successfully delivered AND belongs to an account
+        var nextProfilePoints = profile.bellisPoints
+        var nextProfileHasOrdered = profile.hasOrderedBefore
+        var nextProfileReferralCount = profile.referralCount
+        var nextProfileReferralBonusEarned = profile.referralBonusEarned
+        var shouldUpdateProfile = false
+
+        // Only award +5 points once when order is successfully delivered AND belongs to a registered student account
         if (newStatus == "delivered" && !order.rewardAwarded && order.totalKsh > 0 && hasAccount) {
             pointsAwarded = 5
-            nextPoints += 5
             nextRewardAwarded = true
-            nextHasOrderedBefore = true
+            customerMarkedOrdered = true
 
             // Check if this student signed up via a campus referral and settle referral bonus on first delivery
-            if (customerEmailLower.isNotBlank()) {
-                val pendingReferral = getPendingReferralByInvitedEmail(customerEmailLower)
-                if (pendingReferral != null &&
-                    !pendingReferral.referrerEmail.equals(customerEmailLower, ignoreCase = true)
-                ) {
-                    val referrerAccount = getStudentAccountByEmail(pendingReferral.referrerEmail.lowercase())
-                    val now = System.currentTimeMillis()
-                    updateReferral(
-                        pendingReferral.copy(
-                            status = "completed",
-                            completedAtMillis = now
-                        )
+            val pendingReferral = getPendingReferralByInvitedEmail(customerEmailLower)
+            if (pendingReferral != null &&
+                !pendingReferral.referrerEmail.equals(customerEmailLower, ignoreCase = true)
+            ) {
+                val referrerAccount = getStudentAccountByEmail(pendingReferral.referrerEmail.lowercase())
+                val now = System.currentTimeMillis()
+                updateReferral(
+                    pendingReferral.copy(
+                        status = "completed",
+                        completedAtMillis = now
                     )
-                    welcomeReferralBonus = 5
-                    nextPoints += welcomeReferralBonus
+                )
+                welcomeReferralBonus = 5
 
-                    if (referrerAccount != null) {
-                        val updatedReferrer = referrerAccount.copy(
-                            bellisPoints = referrerAccount.bellisPoints + pendingReferral.bonusPoints,
-                            referralCount = referrerAccount.referralCount + 1,
-                            referralBonusEarned = referrerAccount.referralBonusEarned + pendingReferral.bonusPoints
-                        )
-                        upsertStudentAccount(updatedReferrer)
-                        referralBonusAwarded = pendingReferral.bonusPoints
-                        creditedReferrerEmail = referrerAccount.email
-                        if (profile.email.equals(referrerAccount.email, ignoreCase = true)) {
-                            nextPoints += pendingReferral.bonusPoints
-                            nextReferralCount = updatedReferrer.referralCount
-                            nextReferralBonusEarned = updatedReferrer.referralBonusEarned
-                        }
+                if (referrerAccount != null) {
+                    val updatedReferrer = referrerAccount.copy(
+                        bellisPoints = referrerAccount.bellisPoints + pendingReferral.bonusPoints,
+                        referralCount = referrerAccount.referralCount + 1,
+                        referralBonusEarned = referrerAccount.referralBonusEarned + pendingReferral.bonusPoints
+                    )
+                    upsertStudentAccount(updatedReferrer)
+                    referralBonusAwarded = pendingReferral.bonusPoints
+                    creditedReferrerEmail = referrerAccount.email
+                    if (profile.isSignedIn && profile.email.trim().equals(referrerAccount.email, ignoreCase = true)) {
+                        nextProfilePoints += pendingReferral.bonusPoints
+                        nextProfileReferralCount = updatedReferrer.referralCount
+                        nextProfileReferralBonusEarned = updatedReferrer.referralBonusEarned
+                        shouldUpdateProfile = true
                     }
                 }
             }
@@ -252,7 +255,6 @@ interface BellisDao {
         // Intelligently refund redeemed 40 points if an order with redeemed points gets cancelled before delivery
         if (newStatus == "cancelled" && order.status != "cancelled" && order.rewardsRedeemed && !order.rewardAwarded && hasAccount) {
             pointsRefunded = 40
-            nextPoints += 40
             nextRewardsRedeemed = false
         }
 
@@ -260,32 +262,38 @@ interface BellisDao {
             order.copy(
                 status = newStatus,
                 assignedRunner = runner ?: order.assignedRunner,
-                rewardAwarded = nextRewardAwarded,
+                rewardAwarded = nextRewardedStatus(nextRewardAwarded),
                 rewardsRedeemed = nextRewardsRedeemed
             )
         )
 
         val totalCustomerPointsDelta = pointsAwarded + welcomeReferralBonus + pointsRefunded
-        if (totalCustomerPointsDelta > 0 || referralBonusAwarded > 0) {
+        if (hasAccount && (totalCustomerPointsDelta > 0 || customerMarkedOrdered)) {
+            val existingCustomerAcct = getStudentAccountByEmail(customerEmailLower)
+            if (existingCustomerAcct != null && !creditedReferrerEmail.equals(customerEmailLower, ignoreCase = true)) {
+                upsertStudentAccount(
+                    existingCustomerAcct.copy(
+                        bellisPoints = (existingCustomerAcct.bellisPoints + totalCustomerPointsDelta).coerceAtLeast(0),
+                        hasOrderedBefore = existingCustomerAcct.hasOrderedBefore || customerMarkedOrdered
+                    )
+                )
+            }
+            if (customerMatchesActiveProfile) {
+                nextProfilePoints += totalCustomerPointsDelta
+                nextProfileHasOrdered = nextProfileHasOrdered || customerMarkedOrdered
+                shouldUpdateProfile = true
+            }
+        }
+
+        if (shouldUpdateProfile) {
             upsertProfile(
                 profile.copy(
-                    bellisPoints = nextPoints.coerceAtLeast(0),
-                    hasOrderedBefore = nextHasOrderedBefore,
-                    referralCount = nextReferralCount,
-                    referralBonusEarned = nextReferralBonusEarned
+                    bellisPoints = nextProfilePoints.coerceAtLeast(0),
+                    hasOrderedBefore = nextProfileHasOrdered,
+                    referralCount = nextProfileReferralCount,
+                    referralBonusEarned = nextProfileReferralBonusEarned
                 )
             )
-            if (customerEmailLower.isNotBlank()) {
-                val existingCustomerAcct = getStudentAccountByEmail(customerEmailLower)
-                if (existingCustomerAcct != null && !creditedReferrerEmail.equals(customerEmailLower, ignoreCase = true)) {
-                    upsertStudentAccount(
-                        existingCustomerAcct.copy(
-                            bellisPoints = (existingCustomerAcct.bellisPoints + totalCustomerPointsDelta).coerceAtLeast(0),
-                            hasOrderedBefore = nextHasOrderedBefore
-                        )
-                    )
-                }
-            }
         }
 
         return DeliveryRewardOutcome(
@@ -297,6 +305,8 @@ interface BellisDao {
             referrerEmail = creditedReferrerEmail
         )
     }
+
+    private fun nextRewardedStatus(value: Boolean): Boolean = value
 
     @Query("SELECT * FROM user_profile WHERE id = 1")
     fun observeProfile(): Flow<UserProfileEntity?>
@@ -338,6 +348,9 @@ interface BellisDao {
     // Password Reset Requests & Admin Verification Recovery
     @Query("SELECT * FROM password_reset_requests ORDER BY createdAtMillis DESC")
     fun observeAllPasswordResetRequests(): Flow<List<PasswordResetRequestEntity>>
+
+    @Query("SELECT * FROM password_reset_requests WHERE id = :id LIMIT 1")
+    suspend fun getPasswordResetById(id: Long): PasswordResetRequestEntity?
 
     @Query("SELECT * FROM password_reset_requests WHERE LOWER(studentEmail) = LOWER(:email) AND status = 'pending' ORDER BY createdAtMillis DESC LIMIT 1")
     suspend fun getPendingPasswordResetByEmail(email: String): PasswordResetRequestEntity?

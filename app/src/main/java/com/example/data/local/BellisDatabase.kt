@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
         HotelReviewEntity::class,
         AdminSecurityEntity::class
     ],
-    version = 9,
+    version = 10,
     exportSchema = false
 )
 abstract class BellisDatabase : RoomDatabase() {
@@ -233,6 +233,17 @@ abstract class BellisDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `trip_requests` ADD COLUMN `notes` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `trip_requests` ADD COLUMN `isScheduled` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `trip_requests` ADD COLUMN `scheduledDateLabel` TEXT NOT NULL DEFAULT 'Today'")
+                db.execSQL("ALTER TABLE `trip_requests` ADD COLUMN `scheduledTimeWindow` TEXT NOT NULL DEFAULT 'ASAP (Now)'")
+                db.execSQL("ALTER TABLE `trip_requests` ADD COLUMN `scheduledForMillis` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("UPDATE `trip_requests` SET `notes` = `itemDescription` WHERE `notes` = '' AND `itemDescription` != ''")
+            }
+        }
+
         fun getInstance(context: Context): BellisDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -243,7 +254,7 @@ abstract class BellisDatabase : RoomDatabase() {
                     .addMigrations(
                         MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4,
                         MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7,
-                        MIGRATION_7_8, MIGRATION_8_9
+                        MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10
                     )
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .addCallback(SeedCallback())

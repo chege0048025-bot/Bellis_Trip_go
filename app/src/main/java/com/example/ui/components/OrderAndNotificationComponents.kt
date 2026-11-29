@@ -49,10 +49,11 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.example.data.local.OrderEntity
 import com.example.notifications.BellisNotificationManager
+import com.example.ui.theme.BellisCardElevated
+import com.example.ui.theme.BellisDarkText
 import com.example.ui.theme.BellisGlassBorder
 import com.example.ui.theme.BellisGold
-import com.example.ui.theme.BellisLime
-import com.example.ui.theme.BellisPureBlack
+import com.example.ui.theme.BellisSuccess
 import com.example.ui.theme.BellisTextMuted
 import com.example.ui.theme.BellisTextPrimary
 import com.example.ui.theme.BellisTextSecondary
@@ -72,8 +73,8 @@ fun ActiveOrderTrackerCard(
         modifier = modifier
             .fillMaxWidth()
             .testTag("active_order_tracker_${order.id}"),
-        borderColor = BellisLime.copy(alpha = 0.35f),
-        containerColor = Color(0xFF131910)
+        borderColor = BellisGold.copy(alpha = 0.35f),
+        containerColor = BellisCardElevated
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
@@ -83,16 +84,19 @@ fun ActiveOrderTrackerCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Filled.LocalShipping, contentDescription = null, tint = BellisLime, modifier = Modifier.size(18.dp))
-                    Text("ACTIVE DELIVERY · $orderRef", style = MaterialTheme.typography.labelMedium, color = BellisLime)
+                    Icon(Icons.Filled.LocalShipping, contentDescription = null, tint = BellisGold, modifier = Modifier.size(18.dp))
+                    Text("ACTIVE DELIVERY · $orderRef", style = MaterialTheme.typography.labelMedium, color = BellisGold, maxLines = 1, softWrap = false)
                 }
                 Surface(shape = CircleShape, color = BellisGold.copy(alpha = 0.16f)) {
                     Text(
                         text = order.status.replace('_', ' ').uppercase(),
                         style = MaterialTheme.typography.labelSmall,
                         color = BellisGold,
+                        maxLines = 1,
+                        softWrap = false,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
@@ -122,7 +126,7 @@ fun ActiveOrderTrackerCard(
                             .weight(1f)
                             .height(5.dp)
                             .clip(CircleShape)
-                            .background(if (idx <= activeIdx) BellisLime else Color.White.copy(alpha = 0.12f))
+                            .background(if (idx <= activeIdx) BellisGold else BellisGlassBorder)
                     )
                 }
             }
@@ -141,7 +145,7 @@ fun ActiveOrderTrackerCard(
                 Button(
                     onClick = { onConfirmDelivered(order.id) },
                     shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = BellisLime, contentColor = BellisPureBlack),
+                    colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisDarkText),
                     modifier = Modifier
                         .fillMaxWidth()
                         .minimumInteractiveComponentSize()
@@ -151,11 +155,14 @@ fun ActiveOrderTrackerCard(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = if (isSignedIn && order.accountEmail.isNotBlank()) {
-                            "Confirm Delivered (+5 Bellis Points)"
+                            "Confirm Delivered (+5 pts)"
                         } else {
                             "Confirm Order Delivered"
                         },
-                        style = MaterialTheme.typography.labelLarge
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -235,13 +242,13 @@ fun NotificationPreferencesCard(
                                 }
                             },
                             shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisPureBlack),
+                            colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisDarkText),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .minimumInteractiveComponentSize()
                                 .testTag("enable_notifications_button")
                         ) {
-                            Text("Allow Notifications", style = MaterialTheme.typography.labelLarge)
+                            Text("Allow Notifications", style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -265,7 +272,7 @@ fun NotificationPreferencesCard(
                         onUpdatePreferences(checked, dealAlertsEnabled)
                     },
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = BellisPureBlack,
+                        checkedThumbColor = BellisDarkText,
                         checkedTrackColor = BellisGold,
                         uncheckedBorderColor = BellisGlassBorder
                     ),
@@ -291,8 +298,8 @@ fun NotificationPreferencesCard(
                         onUpdatePreferences(mealRemindersEnabled, checked)
                     },
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = BellisPureBlack,
-                        checkedTrackColor = BellisLime,
+                        checkedThumbColor = BellisDarkText,
+                        checkedTrackColor = BellisSuccess,
                         uncheckedBorderColor = BellisGlassBorder
                     ),
                     modifier = Modifier.testTag("switch_deal_alerts")
@@ -314,7 +321,7 @@ fun NotificationPreferencesCard(
                     .minimumInteractiveComponentSize()
                     .testTag("preview_deal_alert_button")
             ) {
-                Text("Preview Deal Notification", color = BellisGold)
+                Text("Preview Deal Notification", color = BellisGold, maxLines = 1, softWrap = false)
             }
         }
     }

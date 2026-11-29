@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Security
@@ -32,7 +34,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -41,10 +42,11 @@ import androidx.compose.ui.unit.dp
 import com.example.data.local.AdminAuthOutcome
 import com.example.data.local.AdminSecurityEntity
 import com.example.security.AdminSecurityHelper
+import com.example.ui.theme.BellisCard
+import com.example.ui.theme.BellisDarkText
 import com.example.ui.theme.BellisError
 import com.example.ui.theme.BellisGold
-import com.example.ui.theme.BellisLime
-import com.example.ui.theme.BellisPureBlack
+import com.example.ui.theme.BellisSuccess
 import com.example.ui.theme.BellisTextMuted
 import com.example.ui.theme.BellisTextPrimary
 import com.example.ui.theme.BellisTextSecondary
@@ -104,7 +106,7 @@ fun AdminPasswordGateDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF151715),
+        containerColor = BellisCard,
         titleContentColor = BellisTextPrimary,
         textContentColor = BellisTextSecondary,
         title = {
@@ -115,7 +117,10 @@ fun AdminPasswordGateDialog(
             }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Text(helper, style = MaterialTheme.typography.bodyMedium, color = BellisTextSecondary)
 
                 // Quick One-Time Access Section
@@ -149,7 +154,7 @@ fun AdminPasswordGateDialog(
                                         "Unlock once & set your own password inside"
                                     },
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = if (generatedOneTimeCode != null) BellisLime else BellisTextMuted
+                                    color = if (generatedOneTimeCode != null) BellisSuccess else BellisTextMuted
                                 )
                             }
                             if (generatedOneTimeCode == null) {
@@ -183,7 +188,7 @@ fun AdminPasswordGateDialog(
                                     },
                                     modifier = Modifier.testTag("admin_fill_otp_button")
                                 ) {
-                                    Text("Use Code", color = BellisLime)
+                                    Text("Use Code", color = BellisSuccess)
                                 }
                             }
                         }
@@ -315,7 +320,7 @@ fun AdminPasswordGateDialog(
                         }
                     }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisPureBlack),
+                colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisDarkText),
                 modifier = Modifier.testTag("confirm_admin_passcode")
             ) {
                 Text(
@@ -350,18 +355,21 @@ fun AdminRotatePasswordDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF151715),
+        containerColor = BellisCard,
         titleContentColor = BellisTextPrimary,
         textContentColor = BellisTextSecondary,
         title = {
             Column {
-                Text("7-DAY ADMIN SECURITY", style = MaterialTheme.typography.labelMedium, color = BellisLime)
+                Text("7-DAY ADMIN SECURITY", style = MaterialTheme.typography.labelMedium, color = BellisGold)
                 Spacer(modifier = Modifier.height(4.dp))
                 Text("Rotate Admin Password", style = MaterialTheme.typography.headlineMedium)
             }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Text(
                     text = "Only ${AdminSecurityHelper.ADMIN_EMAIL} can update the admin password. New passwords remain active for 7 days.",
                     style = MaterialTheme.typography.bodyMedium,
@@ -395,7 +403,7 @@ fun AdminRotatePasswordDialog(
                     Text(errorMessage.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = BellisError)
                 }
                 if (!successMessage.isNullOrBlank()) {
-                    Text(successMessage.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = BellisLime)
+                    Text(successMessage.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = BellisSuccess)
                 }
             }
         },
@@ -422,7 +430,7 @@ fun AdminRotatePasswordDialog(
                         }
                     }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = BellisLime, contentColor = BellisPureBlack),
+                colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisDarkText),
                 modifier = Modifier.testTag("confirm_rotate_password")
             ) {
                 Text("Save New Password")

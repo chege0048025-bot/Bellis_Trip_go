@@ -33,6 +33,10 @@ data class TripRequestDraft(
     val serviceType: String = PricingEngine.serviceTypes.first(),
     val itemCategory: String = "Parcels",
     val itemDescription: String = "",
+    val isScheduled: Boolean = false,
+    val scheduledDateLabel: String = "Today",
+    val scheduledTimeWindow: String = "Past 4pm · 4:30 PM",
+    val scheduledForMillis: Long = 0L,
     val pricingMode: PricingMode = PricingMode.CAMPUS_HOTSPOTS,
     val selectedZoneIndex: Int = 0,
     val distanceKm: Float = 0f,
@@ -57,6 +61,9 @@ data class TripRequestDraft(
         } else {
             "Njoro & Beyond (${distanceKm} km)"
         }
+
+    val scheduleSummary: String
+        get() = if (isScheduled) "$scheduledDateLabel · $scheduledTimeWindow" else "ASAP (Dispatch Now)"
 }
 
 data class TripRequestScreenState(
@@ -67,6 +74,7 @@ data class TripRequestScreenState(
     val statusFilter: String = "all",
     val serviceTypeFilter: String = "All",
     val totalCount: Int = 0,
+    val scheduledCount: Int = 0,
     val pendingCount: Int = 0,
     val inTransitCount: Int = 0,
     val completedCount: Int = 0,
@@ -102,7 +110,11 @@ class TripRequestViewModel(application: Application) : AndroidViewModel(applicat
     ) { draft, loadState, statusFilter, serviceFilter, isSaving ->
         val allTrips = (loadState as? TripRequestsLoadState.Success)?.items.orEmpty()
         val filtered = allTrips.filter { trip ->
-            val matchesStatus = statusFilter == "all" || trip.status == statusFilter
+            val matchesStatus = when (statusFilter) {
+                "all" -> true
+                "scheduled" -> trip.isScheduled
+                else -> trip.status == statusFilter
+            }
             val matchesService = serviceFilter == "All" || trip.serviceType == serviceFilter
             matchesStatus && matchesService
         }
@@ -114,6 +126,7 @@ class TripRequestViewModel(application: Application) : AndroidViewModel(applicat
             statusFilter = statusFilter,
             serviceTypeFilter = serviceFilter,
             totalCount = allTrips.size,
+            scheduledCount = allTrips.count { it.isScheduled && it.status !in listOf("completed", "cancelled") },
             pendingCount = allTrips.count { it.status == "pending" || it.status == "assigned" },
             inTransitCount = allTrips.count { it.status == "in_transit" },
             completedCount = allTrips.count { it.status == "completed" },
@@ -177,6 +190,61 @@ class TripRequestViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
+    fun swapRouteLocations() {
+        _draft.update {
+            it.copy(
+                pickupLocation = it.destination,
+                destination = it.pickupLocation,
+                pickupError = null,
+                destinationError = null
+            )
+        }
+    }
+
+    fun setScheduledMode(isScheduled: Boolean) {
+        _draft.update {
+            it.copy(
+                isScheduled = isScheduled,
+                scheduledForMillis = if (isScheduled && it.scheduledForMillis == 0L) {
+                    System.currentTimeMillis() + 3_600_000L
+                } else {
+                    it.scheduledForMillis
+                }
+            )
+        }
+    }
+
+    fun updateScheduledDate(dateLabel: String, epochMillis: Long) {
+        _draft.update {
+            it.copy(
+                isScheduled = true,
+                scheduledDateLabel = dateLabel,
+                scheduledForMillis = epochMillis
+            )
+        }
+    }
+
+    fun updateScheduledTimeWindow(timeWindow: String) {
+        _draft.update {
+            it.copy(
+                isScheduled = true,
+                scheduledTimeWindow = timeWindow
+            )
+        }
+    }
+
+    fun appendQuickNote(noteSnippet: String) {
+        _draft.update { current ->
+            val existing = current.itemDescription.trim()
+            val updated = when {
+                existing.isBlank() -> noteSnippet
+                existing.contains(noteSnippet, ignoreCase = true) -> existing
+                else -> "$existing · $noteSnippet"
+            }
+            current.copy(itemDescription = updated)
+        }
+    }
+
     fun setStatusFilter(status: String) {
         _statusFilter.value = status
     }
@@ -204,12 +272,24 @@ class TripRequestViewModel(application: Application) : AndroidViewModel(applicat
         }
 
         val feeKsh = current.calculatedFeeKsh
+        val cleanNotes = current.itemDescription.trim()
+        val effectiveScheduleTime = if (current.isScheduled) current.scheduledTimeWindow else "ASAP (Now)"
+        val effectiveScheduleDate = if (current.isScheduled) current.scheduledDateLabel else "Today"
+        val effectiveScheduleMillis = if (current.isScheduled) {
+            current.scheduledForMillis.takeIf { it > 0L } ?: (System.currentTimeMillis() + 3_600_000L)
+        } else 0L
+
         val entity = TripRequestEntity(
             pickupLocation = cleanPickup,
             destination = cleanDestination,
             serviceType = current.serviceType,
             itemCategory = current.itemCategory,
-            itemDescription = current.itemDescription.trim(),
+            itemDescription = cleanNotes,
+            notes = cleanNotes,
+            isScheduled = current.isScheduled,
+            scheduledDateLabel = effectiveScheduleDate,
+            scheduledTimeWindow = effectiveScheduleTime,
+            scheduledForMillis = effectiveScheduleMillis,
             pricingMode = current.pricingMode.name,
             zoneTitle = current.activeZoneTitle,
             distanceKm = if (current.pricingMode == PricingMode.NJORO_BEYOND) current.distanceKm else 0f,
@@ -232,7 +312,7 @@ class TripRequestViewModel(application: Application) : AndroidViewModel(applicat
                         priceKsh = feeKsh,
                         qty = 1,
                         type = "errand",
-                        details = "$cleanPickup → $cleanDestination (${current.priority})"
+                        details = "$cleanPickup → $cleanDestination (${current.scheduleSummary})"
                     )
                 )
                 _draft.update {
@@ -244,7 +324,8 @@ class TripRequestViewModel(application: Application) : AndroidViewModel(applicat
                         destinationError = null
                     )
                 }
-                _toastMessages.tryEmit("Trip request TR-${createdId.toString().padStart(4, '0')} saved")
+                val label = if (current.isScheduled) "Scheduled trip" else "Trip request"
+                _toastMessages.tryEmit("$label TR-${createdId.toString().padStart(4, '0')} saved")
                 onSaved?.invoke()
             } finally {
                 _isSaving.value = false
@@ -318,12 +399,24 @@ class TripRequestViewModel(application: Application) : AndroidViewModel(applicat
         }
 
         val feeKsh = current.calculatedFeeKsh
+        val cleanNotes = current.itemDescription.trim()
+        val effectiveScheduleTime = if (current.isScheduled) current.scheduledTimeWindow else "ASAP (Now)"
+        val effectiveScheduleDate = if (current.isScheduled) current.scheduledDateLabel else "Today"
+        val effectiveScheduleMillis = if (current.isScheduled) {
+            current.scheduledForMillis.takeIf { it > 0L } ?: (System.currentTimeMillis() + 3_600_000L)
+        } else 0L
+
         val entity = TripRequestEntity(
             pickupLocation = cleanPickup,
             destination = cleanDestination,
             serviceType = current.serviceType,
             itemCategory = current.itemCategory,
-            itemDescription = current.itemDescription.trim(),
+            itemDescription = cleanNotes,
+            notes = cleanNotes,
+            isScheduled = current.isScheduled,
+            scheduledDateLabel = effectiveScheduleDate,
+            scheduledTimeWindow = effectiveScheduleTime,
+            scheduledForMillis = effectiveScheduleMillis,
             pricingMode = current.pricingMode.name,
             zoneTitle = current.activeZoneTitle,
             distanceKm = if (current.pricingMode == PricingMode.NJORO_BEYOND) current.distanceKm else 0f,
@@ -346,7 +439,7 @@ class TripRequestViewModel(application: Application) : AndroidViewModel(applicat
                         priceKsh = feeKsh,
                         qty = 1,
                         type = "errand",
-                        details = "$cleanPickup → $cleanDestination (${current.priority})"
+                        details = "$cleanPickup → $cleanDestination (${current.scheduleSummary})"
                     )
                 )
                 val messageText = PricingEngine.buildWhatsAppTripSummary(
@@ -359,7 +452,11 @@ class TripRequestViewModel(application: Application) : AndroidViewModel(applicat
                     priority = current.priority,
                     isBulky = current.isBulky,
                     zoneTitle = current.activeZoneTitle,
-                    itemDescription = current.itemDescription,
+                    itemDescription = cleanNotes,
+                    notes = cleanNotes,
+                    isScheduled = current.isScheduled,
+                    scheduledDateLabel = effectiveScheduleDate,
+                    scheduledTimeWindow = effectiveScheduleTime,
                     contactPhone = current.contactPhone,
                     deliveryFeeKsh = feeKsh
                 )
@@ -372,7 +469,8 @@ class TripRequestViewModel(application: Application) : AndroidViewModel(applicat
                         destinationError = null
                     )
                 }
-                _toastMessages.tryEmit("Trip TR-${createdId.toString().padStart(4, '0')} saved! Opening WhatsApp.")
+                val label = if (current.isScheduled) "Scheduled pass" else "Trip"
+                _toastMessages.tryEmit("$label TR-${createdId.toString().padStart(4, '0')} saved! Opening WhatsApp.")
                 onWhatsAppMessageReady(messageText)
             } finally {
                 _isSaving.value = false
@@ -395,6 +493,10 @@ class TripRequestViewModel(application: Application) : AndroidViewModel(applicat
             isBulky = trip.isBulky,
             zoneTitle = trip.zoneTitle,
             itemDescription = trip.itemDescription,
+            notes = trip.notes.ifBlank { trip.itemDescription },
+            isScheduled = trip.isScheduled,
+            scheduledDateLabel = trip.scheduledDateLabel,
+            scheduledTimeWindow = trip.scheduledTimeWindow,
             contactPhone = trip.contactPhone,
             deliveryFeeKsh = trip.deliveryFeeKsh
         )

@@ -1,7 +1,10 @@
 package com.example.ui.screens
 
+import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -14,17 +17,21 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
@@ -43,9 +50,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,8 +68,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.local.UserProfileEntity
@@ -70,14 +82,16 @@ import com.example.ui.components.BellisTextField
 import com.example.ui.components.EmptyPlaceholderState
 import com.example.ui.components.GlassCard
 import com.example.ui.components.PageHeader
-import com.example.ui.theme.BellisError
+import com.example.ui.theme.BellisCard
+import com.example.ui.theme.BellisCardElevated
+import com.example.ui.theme.BellisDarkText
 import com.example.ui.theme.BellisGlassBorder
+import com.example.ui.theme.BellisGlassSurface
 import com.example.ui.theme.BellisGold
-import com.example.ui.theme.BellisLime
-import com.example.ui.theme.BellisPureBlack
 import com.example.ui.theme.BellisTextMuted
 import com.example.ui.theme.BellisTextPrimary
 import com.example.ui.theme.BellisTextSecondary
+import com.example.ui.theme.BellisWhatsAppGreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -88,19 +102,15 @@ fun CartScreen(
     onUpdateQty: (String, Int) -> Unit,
     onToggleRedeemRewards: (Boolean) -> Unit,
     onOpenAuth: () -> Unit,
+    onShowMessage: (String) -> Unit = {},
     onPlaceOrder: (PaymentMethod, String, String, String, (String) -> Unit) -> Unit
 ) {
     val context = LocalContext.current
     var checkoutSheetOpen by remember { mutableStateOf(false) }
-    var selectedPayment by remember { mutableStateOf(PaymentMethod.MPESA) }
-    var customerName by remember(profile.name) { mutableStateOf(profile.name) }
-    var customerPhone by remember(profile.phone) { mutableStateOf(profile.phone) }
-    var deliveryLocation by remember(profile.defaultLocation) { mutableStateOf(profile.defaultLocation) }
-    var checkoutError by remember { mutableStateOf<String?>(null) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 110.dp),
+        contentPadding = PaddingValues(bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
@@ -156,7 +166,13 @@ fun CartScreen(
                                 .minimumInteractiveComponentSize()
                                 .testTag("cart_rewards_sign_in_button")
                         ) {
-                            Text("Sign in to unlock Bellis Rewards", color = BellisGold)
+                            Text(
+                                text = "Sign in to unlock Bellis Rewards",
+                                color = BellisGold,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     } else {
                         Text(
@@ -175,7 +191,7 @@ fun CartScreen(
                             Surface(
                                 onClick = { onToggleRedeemRewards(!pricingState.redeemRewards) },
                                 shape = RoundedCornerShape(14.dp),
-                                color = Color.White.copy(alpha = 0.05f),
+                                color = BellisGlassSurface,
                                 border = BorderStroke(1.dp, BellisGlassBorder),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -189,14 +205,15 @@ fun CartScreen(
                                     Text(
                                         text = "Redeem 40 Points for Free Delivery",
                                         style = MaterialTheme.typography.labelLarge,
-                                        color = BellisTextPrimary
+                                        color = BellisTextPrimary,
+                                        modifier = Modifier.weight(1f)
                                     )
                                     Checkbox(
                                         checked = pricingState.redeemRewards,
                                         onCheckedChange = onToggleRedeemRewards,
                                         colors = CheckboxDefaults.colors(
                                             checkedColor = BellisGold,
-                                            checkmarkColor = BellisPureBlack
+                                            checkmarkColor = BellisDarkText
                                         )
                                     )
                                 }
@@ -212,7 +229,7 @@ fun CartScreen(
                             Text(
                                 text = "Rewards applied: -KES ${pricingState.rewardsDiscountKsh}",
                                 style = MaterialTheme.typography.labelLarge,
-                                color = BellisLime
+                                color = BellisGold
                             )
                         }
                     }
@@ -227,25 +244,57 @@ fun CartScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp),
                 borderColor = BellisGold.copy(alpha = 0.25f),
-                containerColor = BellisGold.copy(alpha = 0.06f)
+                containerColor = BellisCard
             ) {
                 Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Food & errands subtotal", style = MaterialTheme.typography.bodyLarge, color = BellisTextSecondary)
-                        Text("KES ${pricingState.subtotalKsh}", style = MaterialTheme.typography.labelLarge, color = BellisTextPrimary)
+                        Text(
+                            text = "Food & errands subtotal",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = BellisTextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 12.dp)
+                        )
+                        Text(
+                            text = "KES ${pricingState.subtotalKsh}",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = BellisTextPrimary,
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Delivery fee · location based", style = MaterialTheme.typography.bodyLarge, color = BellisTextSecondary)
+                        Text(
+                            text = "Delivery fee · location based",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = BellisTextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 12.dp)
+                        )
                         Text(
                             text = if (pricingState.cart.isEmpty()) "KES 0" else "KES ${pricingState.finalDeliveryFeeKsh}",
                             style = MaterialTheme.typography.labelLarge,
-                            color = BellisGold
+                            color = BellisGold,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                     HorizontalDivider(color = BellisGlassBorder)
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text("Order total", style = MaterialTheme.typography.titleLarge, color = BellisTextPrimary)
-                        Text("KES ${pricingState.grandTotalKsh}", style = MaterialTheme.typography.headlineMedium, color = BellisGold)
+                        Text(
+                            text = "KES ${pricingState.grandTotalKsh}",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = BellisGold,
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
                     Text(
                         text = "Change your drop-off spot on Home or Profile to update delivery fee.",
@@ -286,41 +335,61 @@ fun CartScreen(
                                     Text(sub, style = MaterialTheme.typography.bodyMedium, color = BellisTextMuted)
                                 }
                                 Spacer(modifier = Modifier.height(4.dp))
-                                Text("KES ${item.priceKsh * item.qty}", style = MaterialTheme.typography.labelLarge, color = BellisGold)
+                                Text(
+                                    text = "KES ${item.priceKsh * item.qty}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = BellisGold,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
                             }
                             Row(
                                 modifier = Modifier
                                     .clip(CircleShape)
                                     .border(1.dp, BellisGlassBorder, CircleShape)
-                                    .padding(4.dp),
+                                    .padding(horizontal = 2.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 IconButton(
                                     onClick = { onUpdateQty(item.id, -1) },
                                     modifier = Modifier
-                                        .size(34.dp)
-                                        .clip(CircleShape)
-                                        .background(Color.White.copy(alpha = 0.1f))
+                                        .size(48.dp)
                                         .testTag("cart_qty_minus_${item.id}")
                                 ) {
-                                    Icon(Icons.Filled.Remove, contentDescription = "Decrease quantity", tint = BellisTextPrimary, modifier = Modifier.size(16.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .size(34.dp)
+                                            .clip(CircleShape)
+                                            .background(BellisCardElevated),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(Icons.Filled.Remove, contentDescription = "Decrease quantity", tint = BellisTextPrimary, modifier = Modifier.size(16.dp))
+                                    }
                                 }
                                 Text(
                                     text = "${item.qty}",
                                     style = MaterialTheme.typography.labelLarge,
                                     textAlign = TextAlign.Center,
+                                    maxLines = 1,
+                                    softWrap = false,
                                     modifier = Modifier.width(20.dp)
                                 )
                                 IconButton(
                                     onClick = { onUpdateQty(item.id, 1) },
                                     modifier = Modifier
-                                        .size(34.dp)
-                                        .clip(CircleShape)
-                                        .background(BellisGold)
+                                        .size(48.dp)
                                         .testTag("cart_qty_plus_${item.id}")
                                 ) {
-                                    Icon(Icons.Filled.Add, contentDescription = "Increase quantity", tint = BellisPureBlack, modifier = Modifier.size(16.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .size(34.dp)
+                                            .clip(CircleShape)
+                                            .background(BellisGold),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(Icons.Filled.Add, contentDescription = "Increase quantity", tint = BellisDarkText, modifier = Modifier.size(16.dp))
+                                    }
                                 }
                             }
                         }
@@ -332,26 +401,34 @@ fun CartScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(Color.White.copy(alpha = 0.03f))
+                            .background(BellisGlassSurface)
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Total", style = MaterialTheme.typography.titleLarge)
-                            Text("KES ${pricingState.grandTotalKsh}", style = MaterialTheme.typography.headlineMedium, color = BellisGold)
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("Total", style = MaterialTheme.typography.titleLarge, color = BellisTextPrimary)
+                            Text(
+                                text = "KES ${pricingState.grandTotalKsh}",
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = BellisGold,
+                                maxLines = 1,
+                                softWrap = false
+                            )
                         }
                         Button(
                             onClick = { checkoutSheetOpen = true },
-                            shape = RoundedCornerShape(18.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisPureBlack),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisDarkText),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .minimumInteractiveComponentSize()
                                 .testTag("open_checkout_button")
                         ) {
                             Text(
-                                text = "Checkout",
+                                text = "Checkout →",
                                 style = MaterialTheme.typography.titleMedium,
+                                maxLines = 1,
+                                softWrap = false,
                                 modifier = Modifier.padding(vertical = 8.dp)
                             )
                         }
@@ -380,7 +457,11 @@ fun CartScreen(
                 GlassCard(
                     onClick = {
                         val dialIntent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${PricingEngine.SUPPORT_PHONE}"))
-                        context.startActivity(dialIntent)
+                        try {
+                            context.startActivity(dialIntent)
+                        } catch (_: ActivityNotFoundException) {
+                            onShowMessage("No phone app installed. Support: ${PricingEngine.SUPPORT_PHONE}")
+                        }
                     },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -417,138 +498,345 @@ fun CartScreen(
     }
 
     if (checkoutSheetOpen) {
-        ModalBottomSheet(
-            onDismissRequest = { checkoutSheetOpen = false },
-            containerColor = Color(0xFF111311),
-            contentColor = BellisTextPrimary
+        CheckoutBottomSheet(
+            pricingState = pricingState,
+            profile = profile,
+            onDismiss = { checkoutSheetOpen = false },
+            onConfirmOrder = { paymentMethod, name, phone, location ->
+                onPlaceOrder(paymentMethod, name, phone, location) { messageText ->
+                    checkoutSheetOpen = false
+                    launchWhatsAppOrder(
+                        context = context,
+                        businessPhone = PricingEngine.WHATSAPP_NUMBER,
+                        messageText = messageText,
+                        onMissingWhatsApp = onShowMessage
+                    )
+                }
+            }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CheckoutBottomSheet(
+    pricingState: CartPricingState,
+    profile: UserProfileEntity,
+    onDismiss: () -> Unit,
+    onConfirmOrder: (PaymentMethod, String, String, String) -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var selectedPayment by remember { mutableStateOf(PaymentMethod.MPESA) }
+    var customerName by remember(profile.name) { mutableStateOf(profile.name) }
+    var customerPhone by remember(profile.phone) { mutableStateOf(profile.phone) }
+    var deliveryLocation by remember(profile.defaultLocation) { mutableStateOf(profile.defaultLocation) }
+
+    var nameError by remember { mutableStateOf<String?>(null) }
+    var phoneError by remember { mutableStateOf<String?>(null) }
+    var locationError by remember { mutableStateOf<String?>(null) }
+
+    val primaryPaymentGrid = remember {
+        listOf(
+            PaymentMethod.MPESA,
+            PaymentMethod.EQUITY,
+            PaymentMethod.AIRTEL,
+            PaymentMethod.TKASH
+        )
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = BellisCard,
+        contentColor = BellisTextPrimary
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .imePadding()
+                .navigationBarsPadding()
         ) {
+            // Sheet Header
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
-                    .padding(bottom = 28.dp),
+                    .padding(bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = "ALMOST THERE",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = BellisGold,
+                    maxLines = 1,
+                    softWrap = false
+                )
+                Text(
+                    text = "Choose payment & confirm",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = BellisTextPrimary
+                )
+            }
+
+            // Scrollable Form Fields & Payment Options
+            Column(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("ALMOST THERE", style = MaterialTheme.typography.labelMedium, color = BellisGold)
-                Text("Choose payment & confirm", style = MaterialTheme.typography.headlineMedium)
-
                 BellisTextField(
                     label = "Your name",
                     value = customerName,
-                    onValueChange = { customerName = it },
+                    onValueChange = {
+                        customerName = it
+                        if (nameError != null) nameError = null
+                    },
                     placeholder = "Alex Kim",
                     leadingIcon = Icons.Filled.Person,
+                    isError = nameError != null,
+                    errorMessage = nameError,
                     testTag = "checkout_name_input"
                 )
+
                 BellisTextField(
                     label = "Phone number",
                     value = customerPhone,
-                    onValueChange = { customerPhone = it },
+                    onValueChange = {
+                        customerPhone = it
+                        if (phoneError != null) phoneError = null
+                    },
                     placeholder = "07XX XXX XXX",
                     leadingIcon = Icons.Filled.Phone,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    isError = phoneError != null,
+                    errorMessage = phoneError,
                     testTag = "checkout_phone_input"
                 )
+
                 BellisTextField(
-                    label = "Delivery location",
+                    label = "Delivery location (Hostel / Gate / Room)",
                     value = deliveryLocation,
-                    onValueChange = { deliveryLocation = it },
-                    placeholder = "Hostel / gate / room",
+                    onValueChange = {
+                        deliveryLocation = it
+                        if (locationError != null) locationError = null
+                    },
+                    placeholder = "e.g. Hostel J, Room 14 / Main Gate",
                     leadingIcon = Icons.Filled.LocationOn,
+                    isError = locationError != null,
+                    errorMessage = locationError,
                     testTag = "checkout_location_input"
                 )
 
-                Text("Payment method", style = MaterialTheme.typography.labelLarge, color = BellisTextSecondary)
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PaymentMethod.entries.forEach { method ->
-                        val selected = selectedPayment == method
-                        Surface(
-                            onClick = { selectedPayment = method },
-                            shape = RoundedCornerShape(16.dp),
-                            color = if (selected) BellisGold.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.04f),
-                            border = BorderStroke(1.dp, if (selected) BellisGold else BellisGlassBorder),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .minimumInteractiveComponentSize()
-                                .testTag("payment_option_${method.name}")
+                Text(
+                    text = "Payment method",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = BellisTextSecondary,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+
+                // Compact 2x2 Radio Cards Grid for M-PESA, Equity, Airtel, T-Kash
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    primaryPaymentGrid.chunked(2).forEach { rowMethods ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(method.label, style = MaterialTheme.typography.titleMedium)
-                                if (selected) {
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Text("Selected", style = MaterialTheme.typography.labelLarge, color = BellisGold)
-                                        Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = BellisGold, modifier = Modifier.size(18.dp))
-                                    }
-                                }
+                            rowMethods.forEach { method ->
+                                val selected = selectedPayment == method
+                                PaymentMethodRadioCard(
+                                    method = method,
+                                    selected = selected,
+                                    onClick = { selectedPayment = method },
+                                    modifier = Modifier.weight(1f)
+                                )
                             }
                         }
                     }
-                }
-
-                HorizontalDivider(color = BellisGlassBorder)
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Total", style = MaterialTheme.typography.titleLarge)
-                    Text("KES ${pricingState.grandTotalKsh}", style = MaterialTheme.typography.headlineMedium, color = BellisGold)
-                }
-
-                if (checkoutError != null) {
-                    Text(
-                        text = checkoutError.orEmpty(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = BellisError
-                    )
-                }
-
-                Button(
-                    onClick = {
-                        when {
-                            customerPhone.trim().length < 9 -> {
-                                checkoutError = "Enter a valid phone number so our runner can reach you."
-                            }
-                            deliveryLocation.isBlank() -> {
-                                checkoutError = "Enter your hostel, gate, or delivery location."
-                            }
-                            else -> {
-                                checkoutError = null
-                                onPlaceOrder(
-                                    selectedPayment,
-                                    customerName.ifBlank { "Bellis Student" },
-                                    customerPhone.trim(),
-                                    deliveryLocation.trim()
-                                ) { messageText ->
-                                    checkoutSheetOpen = false
-                                    val encoded = Uri.encode(messageText)
-                                    val waUri = Uri.parse("https://wa.me/${PricingEngine.WHATSAPP_NUMBER}?text=$encoded")
-                                    val intent = Intent(Intent.ACTION_VIEW, waUri)
-                                    runCatching { context.startActivity(intent) }.onFailure {
-                                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                            type = "text/plain"
-                                            putExtra(Intent.EXTRA_TEXT, messageText)
-                                        }
-                                        context.startActivity(Intent.createChooser(shareIntent, "Send Bellis Trips Order"))
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    shape = RoundedCornerShape(18.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisPureBlack),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .minimumInteractiveComponentSize()
-                        .testTag("send_whatsapp_order_button")
-                ) {
-                    Text(
-                        text = "Send order on WhatsApp",
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(vertical = 8.dp)
+                    // Optional Cash fallback card
+                    PaymentMethodRadioCard(
+                        method = PaymentMethod.CASH,
+                        selected = selectedPayment == PaymentMethod.CASH,
+                        onClick = { selectedPayment = PaymentMethod.CASH },
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
+
+            // Sticky Bottom Action Bar
+            Surface(
+                color = BellisCardElevated,
+                tonalElevation = 4.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    HorizontalDivider(color = BellisGlassBorder)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 12.dp)
+                            ) {
+                                Text(
+                                    text = "Total Amount",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = BellisTextPrimary
+                                )
+                                Text(
+                                    text = "Subtotal KES ${pricingState.subtotalKsh} + Delivery KES ${pricingState.finalDeliveryFeeKsh}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = BellisTextMuted,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Text(
+                                text = "KES ${pricingState.grandTotalKsh}",
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = BellisGold,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+
+                        Button(
+                            onClick = {
+                                val trimmedName = customerName.trim()
+                                val trimmedPhone = customerPhone.trim()
+                                val phoneDigits = trimmedPhone.filter { it.isDigit() }
+                                val trimmedLocation = deliveryLocation.trim()
+
+                                nameError = if (trimmedName.isBlank()) {
+                                    "Please enter your name."
+                                } else null
+
+                                phoneError = when {
+                                    trimmedPhone.isBlank() -> "Please enter your phone number."
+                                    phoneDigits.length < 9 -> "Enter a valid phone number (at least 9 digits)."
+                                    else -> null
+                                }
+
+                                locationError = if (trimmedLocation.isBlank()) {
+                                    "Please enter your hostel, gate, or room."
+                                } else null
+
+                                if (nameError == null && phoneError == null && locationError == null) {
+                                    onConfirmOrder(
+                                        selectedPayment,
+                                        trimmedName,
+                                        trimmedPhone,
+                                        trimmedLocation
+                                    )
+                                }
+                            },
+                            shape = RoundedCornerShape(16.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = BellisWhatsAppGreen,
+                                contentColor = BellisDarkText
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .minimumInteractiveComponentSize()
+                                .testTag("send_whatsapp_order_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.Send,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Confirm & Send via WhatsApp",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(vertical = 8.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PaymentMethodRadioCard(
+    method: PaymentMethod,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(14.dp),
+        color = if (selected) BellisGold.copy(alpha = 0.14f) else BellisGlassSurface,
+        border = BorderStroke(1.dp, if (selected) BellisGold else BellisGlassBorder),
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .testTag("payment_option_${method.name}")
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            RadioButton(
+                selected = selected,
+                onClick = null,
+                colors = RadioButtonDefaults.colors(
+                    selectedColor = BellisGold,
+                    unselectedColor = BellisTextMuted
+                ),
+                modifier = Modifier.size(20.dp)
+            )
+            Text(
+                text = method.label,
+                style = MaterialTheme.typography.titleMedium,
+                color = if (selected) BellisGold else BellisTextPrimary,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+fun launchWhatsAppOrder(
+    context: Context,
+    businessPhone: String = PricingEngine.WHATSAPP_NUMBER,
+    messageText: String,
+    onMissingWhatsApp: ((String) -> Unit)? = null
+) {
+    val cleanPhone = businessPhone.filter { it.isDigit() }
+    val encodedText = Uri.encode(messageText)
+    val intent = Intent(
+        Intent.ACTION_VIEW,
+        Uri.parse("https://wa.me/$cleanPhone?text=$encodedText")
+    )
+    try {
+        context.startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        val errorMessage = "WhatsApp is not installed on this device"
+        if (onMissingWhatsApp != null) {
+            onMissingWhatsApp(errorMessage)
+        } else {
+            Toast.makeText(context, errorMessage, Toast.LENGTH_LONG).show()
         }
     }
 }

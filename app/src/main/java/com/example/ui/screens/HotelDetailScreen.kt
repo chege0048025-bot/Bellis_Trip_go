@@ -12,14 +12,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
@@ -67,11 +70,13 @@ import com.example.ui.components.HotelCoverImage
 import com.example.ui.components.HotelDetailSkeletonScreen
 import com.example.ui.components.HotelReviewsSection
 import com.example.ui.components.PageHeader
+import com.example.ui.theme.BellisBlack
 import com.example.ui.theme.BellisCard
+import com.example.ui.theme.BellisCardElevated
+import com.example.ui.theme.BellisDarkText
 import com.example.ui.theme.BellisGlassBorder
+import com.example.ui.theme.BellisGlassSurface
 import com.example.ui.theme.BellisGold
-import com.example.ui.theme.BellisLime
-import com.example.ui.theme.BellisPureBlack
 import com.example.ui.theme.BellisTextMuted
 import com.example.ui.theme.BellisTextPrimary
 import com.example.ui.theme.BellisTextSecondary
@@ -161,7 +166,7 @@ fun HotelDetailScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Brush.verticalGradient(listOf(Color.Transparent, BellisPureBlack.copy(alpha = 0.92f))))
+                        .background(Brush.verticalGradient(listOf(Color.Transparent, BellisBlack.copy(alpha = 0.92f))))
                 )
                 IconButton(
                     onClick = { onToggleFavorite(hotel.id, hotel.isFavorite) },
@@ -170,7 +175,7 @@ fun HotelDetailScreen(
                         .padding(12.dp)
                         .minimumInteractiveComponentSize()
                         .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.65f))
+                        .background(BellisBlack.copy(alpha = 0.72f))
                         .testTag("hotel_favorite_button_${hotel.id}")
                 ) {
                     Icon(
@@ -187,15 +192,17 @@ fun HotelDetailScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.Bottom
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(hotel.category.uppercase(), style = MaterialTheme.typography.labelMedium, color = BellisGold)
+                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                        Text(hotel.category.uppercase(), style = MaterialTheme.typography.labelMedium, color = BellisGold, maxLines = 1, softWrap = false)
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(hotel.name, style = MaterialTheme.typography.headlineMedium, color = BellisTextPrimary)
+                        Text(hotel.name, style = MaterialTheme.typography.headlineMedium, color = BellisTextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = "${hotel.area} · ${hotel.deliveryTime} · From KES $minPrice",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = BellisTextSecondary
+                            color = BellisTextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     Surface(shape = CircleShape, color = BellisGold) {
@@ -204,11 +211,13 @@ fun HotelDetailScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Icon(Icons.Filled.Star, contentDescription = null, tint = BellisPureBlack, modifier = Modifier.size(14.dp))
+                            Icon(Icons.Filled.Star, contentDescription = null, tint = BellisDarkText, modifier = Modifier.size(14.dp))
                             Text(
                                 text = if (hotel.reviewCount > 0) "${hotel.rating} (${hotel.reviewCount})" else hotel.rating,
                                 style = MaterialTheme.typography.labelLarge,
-                                color = BellisPureBlack
+                                color = BellisDarkText,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }
@@ -221,8 +230,8 @@ fun HotelDetailScreen(
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = { Text("Search ${hotel.name} menu...", color = BellisTextMuted) },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = BellisTextMuted) },
+                placeholder = { Text("Search ${hotel.name} menu...", color = BellisTextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = BellisGold) },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = { searchQuery = "" }) {
@@ -233,12 +242,13 @@ fun HotelDetailScreen(
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = Color.White.copy(alpha = 0.06f),
-                    unfocusedContainerColor = Color.White.copy(alpha = 0.045f),
+                    focusedContainerColor = BellisCardElevated,
+                    unfocusedContainerColor = BellisCard,
                     focusedBorderColor = BellisGold,
                     unfocusedBorderColor = BellisGlassBorder,
                     focusedTextColor = BellisTextPrimary,
-                    unfocusedTextColor = BellisTextPrimary
+                    unfocusedTextColor = BellisTextPrimary,
+                    cursorColor = BellisGold
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -258,7 +268,7 @@ fun HotelDetailScreen(
                     Surface(
                         onClick = { activeTab = tab },
                         shape = CircleShape,
-                        color = if (selected) BellisGold else Color.White.copy(alpha = 0.045f),
+                        color = if (selected) BellisGold else BellisCard,
                         border = BorderStroke(1.dp, if (selected) BellisGold else BellisGlassBorder),
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
@@ -267,7 +277,9 @@ fun HotelDetailScreen(
                         Text(
                             text = tab,
                             style = MaterialTheme.typography.labelLarge,
-                            color = if (selected) BellisPureBlack else BellisTextSecondary,
+                            color = if (selected) BellisDarkText else BellisTextSecondary,
+                            maxLines = 1,
+                            softWrap = false,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
                         )
                     }
@@ -318,11 +330,13 @@ fun HotelDetailScreen(
                                     modifier = Modifier.weight(1f, fill = false)
                                 )
                                 if (menuItem.featured) {
-                                    Surface(shape = CircleShape, color = BellisLime.copy(alpha = 0.16f)) {
+                                    Surface(shape = CircleShape, color = BellisGold.copy(alpha = 0.16f)) {
                                         Text(
                                             text = "POPULAR",
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = BellisLime,
+                                            color = BellisGold,
+                                            maxLines = 1,
+                                            softWrap = false,
                                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                         )
                                     }
@@ -340,7 +354,9 @@ fun HotelDetailScreen(
                             Text(
                                 text = "KES ${menuItem.priceKsh}",
                                 style = MaterialTheme.typography.titleMedium,
-                                color = BellisGold
+                                color = BellisGold,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
 
@@ -372,8 +388,8 @@ fun HotelDetailScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
-                                    Icon(Icons.Filled.Add, contentDescription = "Add ${menuItem.name}", tint = BellisPureBlack, modifier = Modifier.size(16.dp))
-                                    Text("Add", style = MaterialTheme.typography.labelLarge, color = BellisPureBlack)
+                                    Icon(Icons.Filled.Add, contentDescription = "Add ${menuItem.name}", tint = BellisDarkText, modifier = Modifier.size(16.dp))
+                                    Text("Add", style = MaterialTheme.typography.labelLarge, color = BellisDarkText, maxLines = 1, softWrap = false)
                                 }
                             }
                         }
@@ -398,16 +414,18 @@ fun HotelDetailScreen(
     selectedMenuItem?.let { item ->
         ModalBottomSheet(
             onDismissRequest = { selectedMenuItem = null },
-            containerColor = Color(0xFF11120D),
+            containerColor = BellisCard,
             contentColor = BellisTextPrimary
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .navigationBarsPadding()
                     .padding(horizontal = 22.dp)
                     .padding(bottom = 30.dp)
             ) {
-                Text(hotel.name.uppercase(), style = MaterialTheme.typography.labelMedium, color = BellisGold)
+                Text(hotel.name.uppercase(), style = MaterialTheme.typography.labelMedium, color = BellisGold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(item.name, style = MaterialTheme.typography.headlineMedium, color = BellisTextPrimary)
                 Spacer(modifier = Modifier.height(6.dp))
@@ -426,42 +444,62 @@ fun HotelDetailScreen(
                     Text(
                         text = "KES ${item.priceKsh * quantity}",
                         style = MaterialTheme.typography.headlineMedium,
-                        color = BellisGold
+                        color = BellisGold,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 12.dp)
                     )
                     Row(
                         modifier = Modifier
                             .clip(CircleShape)
                             .border(1.dp, BellisGlassBorder, CircleShape)
-                            .background(Color.White.copy(alpha = 0.05f))
-                            .padding(4.dp),
+                            .background(BellisGlassSurface)
+                            .padding(horizontal = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         IconButton(
                             onClick = { quantity = (quantity - 1).coerceAtLeast(1) },
                             modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.1f))
+                                .size(48.dp)
                                 .testTag("sheet_qty_minus")
                         ) {
-                            Icon(Icons.Filled.Remove, contentDescription = "Decrease quantity", tint = BellisTextPrimary)
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(BellisCardElevated),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Filled.Remove, contentDescription = "Decrease quantity", tint = BellisTextPrimary)
+                            }
                         }
                         Text(
                             text = "$quantity",
                             style = MaterialTheme.typography.titleMedium,
                             textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            softWrap = false,
                             modifier = Modifier.width(24.dp)
                         )
                         IconButton(
                             onClick = { quantity = (quantity + 1).coerceAtMost(20) },
                             modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(BellisGold)
+                                .size(48.dp)
                                 .testTag("sheet_qty_plus")
                         ) {
-                            Icon(Icons.Filled.Add, contentDescription = "Increase quantity", tint = BellisPureBlack)
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(BellisGold),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Filled.Add, contentDescription = "Increase quantity", tint = BellisDarkText)
+                            }
                         }
                     }
                 }
@@ -481,8 +519,8 @@ fun HotelDetailScreen(
                         )
                         selectedMenuItem = null
                     },
-                    shape = RoundedCornerShape(20.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisPureBlack),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisDarkText),
                     modifier = Modifier
                         .fillMaxWidth()
                         .minimumInteractiveComponentSize()
@@ -493,6 +531,9 @@ fun HotelDetailScreen(
                     Text(
                         text = "Add $quantity to trip bag · KES ${item.priceKsh * quantity}",
                         style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(vertical = 8.dp)
                     )
                 }

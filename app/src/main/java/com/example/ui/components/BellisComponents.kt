@@ -14,6 +14,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -21,13 +22,18 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
@@ -74,10 +80,11 @@ import com.example.data.local.UserProfileEntity
 import com.example.ui.theme.BellisBlack
 import com.example.ui.theme.BellisCard
 import com.example.ui.theme.BellisCardElevated
+import com.example.ui.theme.BellisDarkText
+import com.example.ui.theme.BellisError
 import com.example.ui.theme.BellisGlassBorder
+import com.example.ui.theme.BellisGlassSurface
 import com.example.ui.theme.BellisGold
-import com.example.ui.theme.BellisLime
-import com.example.ui.theme.BellisPureBlack
 import com.example.ui.theme.BellisTextMuted
 import com.example.ui.theme.BellisTextPrimary
 import com.example.ui.theme.BellisTextSecondary
@@ -85,9 +92,9 @@ import com.example.ui.theme.BellisTextSecondary
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 28.dp,
+    cornerRadius: Dp = 20.dp,
     borderColor: Color = BellisGlassBorder,
-    containerColor: Color = BellisCard.copy(alpha = 0.85f),
+    containerColor: Color = BellisCard,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -101,7 +108,7 @@ fun GlassCard(
         shape = shape,
         color = containerColor,
         border = BorderStroke(1.dp, borderColor),
-        tonalElevation = 2.dp
+        tonalElevation = 1.dp
     ) {
         Column(content = content)
     }
@@ -134,7 +141,7 @@ fun BellisLogo(compact: Boolean = false, modifier: Modifier = Modifier) {
             Icon(
                 imageVector = Icons.Filled.PedalBike,
                 contentDescription = "Bellis Trips Logo",
-                tint = BellisPureBlack,
+                tint = BellisDarkText,
                 modifier = Modifier
                     .size(22.dp)
                     .offset(y = offsetY.dp)
@@ -177,7 +184,7 @@ fun PageHeader(
                     .minimumInteractiveComponentSize()
                     .size(48.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.06f))
+                    .background(BellisCard)
                     .border(1.dp, BellisGlassBorder, CircleShape)
                     .testTag("back_button")
             ) {
@@ -215,34 +222,36 @@ fun WelcomeBanner(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(20.dp),
-        color = Color(0xFF191B10),
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        shape = RoundedCornerShape(14.dp),
+        color = BellisCard,
         border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.35f))
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            modifier = Modifier.padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .size(26.dp)
+                    .clip(RoundedCornerShape(8.dp))
                     .background(BellisGold),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Filled.AutoAwesome,
                     contentDescription = null,
-                    tint = BellisPureBlack,
-                    modifier = Modifier.size(18.dp)
+                    tint = BellisDarkText,
+                    modifier = Modifier.size(14.dp)
                 )
             }
             Text(
                 text = text,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                color = Color(0xFFFFF7C2),
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = BellisTextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
             IconButton(
@@ -254,7 +263,8 @@ fun WelcomeBanner(
                 Icon(
                     imageVector = Icons.Filled.Close,
                     contentDescription = "Dismiss welcome message",
-                    tint = BellisTextSecondary
+                    tint = BellisTextSecondary,
+                    modifier = Modifier.size(16.dp)
                 )
             }
         }
@@ -304,13 +314,15 @@ fun BellisTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
     singleLine: Boolean = true,
+    isError: Boolean = false,
+    errorMessage: String? = null,
     testTag: String = ""
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
-            color = BellisTextSecondary,
+            color = if (isError) BellisError else BellisTextSecondary,
             modifier = Modifier.padding(bottom = 6.dp)
         )
         OutlinedTextField(
@@ -328,7 +340,7 @@ fun BellisTextField(
                     Icon(
                         imageVector = it,
                         contentDescription = null,
-                        tint = BellisGold,
+                        tint = if (isError) BellisError else BellisGold,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -337,20 +349,32 @@ fun BellisTextField(
             keyboardOptions = keyboardOptions,
             visualTransformation = visualTransformation,
             singleLine = singleLine,
-            shape = RoundedCornerShape(16.dp),
+            isError = isError,
+            shape = RoundedCornerShape(14.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = Color.White.copy(alpha = 0.06f),
-                unfocusedContainerColor = Color.White.copy(alpha = 0.045f),
+                focusedContainerColor = BellisCardElevated,
+                unfocusedContainerColor = BellisGlassSurface,
+                errorContainerColor = BellisError.copy(alpha = 0.08f),
                 focusedBorderColor = BellisGold,
                 unfocusedBorderColor = BellisGlassBorder,
+                errorBorderColor = BellisError,
                 focusedTextColor = BellisTextPrimary,
                 unfocusedTextColor = BellisTextPrimary,
+                errorTextColor = BellisTextPrimary,
                 cursorColor = BellisGold
             ),
             modifier = Modifier
                 .fillMaxWidth()
                 .then(if (testTag.isNotEmpty()) Modifier.testTag(testTag) else Modifier)
         )
+        if (!errorMessage.isNullOrBlank()) {
+            Text(
+                text = errorMessage,
+                style = MaterialTheme.typography.bodyMedium,
+                color = BellisError,
+                modifier = Modifier.padding(top = 4.dp, start = 4.dp)
+            )
+        }
     }
 }
 
@@ -425,160 +449,181 @@ fun BellisSplashOverlay(
         }
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(Color(0xFF0A0D0A), Color(0xFF10130B), BellisPureBlack)
+                    colors = listOf(BellisBlack, BellisGlassSurface, BellisBlack)
                 )
             )
             .clickable(onClick = onContinue)
-            .testTag("bellis_welcome_splash"),
-        contentAlignment = Alignment.Center
+            .testTag("bellis_welcome_splash")
     ) {
+        val compactHeight = maxHeight < 640.dp
+        val mascotSize = if (compactHeight) 128.dp else 168.dp
+        val haloSize = if (compactHeight) 166.dp else 214.dp
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 28.dp),
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = if (compactHeight) 16.dp else 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Box(
-                    modifier = Modifier
-                        .size(214.dp)
-                        .scale(haloScale)
-                        .clip(CircleShape)
-                        .background(
-                            Brush.radialGradient(
-                                colors = listOf(
-                                    BellisGold.copy(alpha = 0.34f),
-                                    BellisLime.copy(alpha = 0.12f),
-                                    Color.Transparent
+            Spacer(modifier = Modifier.height(if (compactHeight) 4.dp else 16.dp))
+
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 520.dp)
+                    .fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(if (compactHeight) 12.dp else 18.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Box(
+                        modifier = Modifier
+                            .size(haloSize)
+                            .scale(haloScale)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.radialGradient(
+                                    colors = listOf(
+                                        BellisGold.copy(alpha = 0.28f),
+                                        BellisGold.copy(alpha = 0.08f),
+                                        Color.Transparent
+                                    )
                                 )
                             )
-                        )
-                )
-                Box(
-                    modifier = Modifier
-                        .size(168.dp)
-                        .offset(y = mascotFloat.dp)
-                        .clip(RoundedCornerShape(44.dp))
-                        .border(2.5.dp, BellisGold.copy(alpha = 0.85f), RoundedCornerShape(44.dp))
-                        .background(Color(0xFF10130F))
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.img_bellis_cartoon_welcome),
-                        contentDescription = "Bellis Trips cartoon mascot welcoming you",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
                     )
-                }
-                Surface(
-                    shape = CircleShape,
-                    color = BellisLime,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .offset(x = (-6).dp, y = (-4).dp)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    Box(
+                        modifier = Modifier
+                            .size(mascotSize)
+                            .offset(y = mascotFloat.dp)
+                            .clip(RoundedCornerShape(if (compactHeight) 34.dp else 44.dp))
+                            .border(2.5.dp, BellisGold.copy(alpha = 0.85f), RoundedCornerShape(if (compactHeight) 34.dp else 44.dp))
+                            .background(BellisCard)
                     ) {
-                        Icon(Icons.Filled.Favorite, contentDescription = null, tint = BellisPureBlack, modifier = Modifier.size(12.dp))
-                        Text(
-                            text = if (profile.isSignedIn) "Missed you!" else "Hi there!",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = BellisPureBlack
+                        Image(
+                            painter = painterResource(id = R.drawable.img_bellis_cartoon_welcome),
+                            contentDescription = "Bellis Trips cartoon mascot welcoming you",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
                         )
                     }
-                }
-            }
-
-            AnimatedVisibility(
-                visible = profileReady,
-                enter = fadeIn(tween(350))
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
                     Surface(
                         shape = CircleShape,
-                        color = BellisGold.copy(alpha = 0.14f),
-                        border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.3f))
+                        color = BellisGold,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .offset(x = (-6).dp, y = (-4).dp)
                     ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(Icons.Filled.Favorite, contentDescription = null, tint = BellisDarkText, modifier = Modifier.size(12.dp))
+                            Text(
+                                text = if (profile.isSignedIn) "Missed you!" else "Hi there!",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = BellisDarkText,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+
+                AnimatedVisibility(
+                    visible = profileReady,
+                    enter = fadeIn(tween(350))
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = BellisGold.copy(alpha = 0.14f),
+                            border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.3f))
+                        ) {
+                            Text(
+                                text = if (profile.isSignedIn) {
+                                    "WELCOME BACK, ${firstName.uppercase()}"
+                                } else {
+                                    "YOU ARE SPECIAL AT BELLIS TRIPS"
+                                },
+                                style = MaterialTheme.typography.labelMedium,
+                                color = BellisGold,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                            )
+                        }
+
                         Text(
                             text = if (profile.isSignedIn) {
-                                "WELCOME BACK, ${firstName.uppercase()}"
+                                "Ready for another treat, $firstName?"
                             } else {
-                                "YOU ARE SPECIAL AT BELLIS TRIPS"
+                                "We deliver. You shine."
                             },
-                            style = MaterialTheme.typography.labelMedium,
-                            color = BellisGold,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                            style = MaterialTheme.typography.headlineLarge,
+                            color = BellisTextPrimary,
+                            textAlign = TextAlign.Center
+                        )
+
+                        Text(
+                            text = welcomeMessage,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = BellisTextSecondary,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.testTag("splash_greeting_message")
                         )
                     }
+                }
 
-                    Text(
-                        text = if (profile.isSignedIn) {
-                            "Ready for another treat, $firstName?"
-                        } else {
-                            "We deliver. You shine."
-                        },
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = BellisTextPrimary,
-                        textAlign = TextAlign.Center
+                Spacer(modifier = Modifier.height(4.dp))
+
+                // Smooth warm loader bar
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.55f)
+                        .height(5.dp)
+                        .clip(CircleShape)
+                        .background(BellisGlassBorder)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(shimmerProgress)
+                            .height(5.dp)
+                            .clip(CircleShape)
+                            .background(Brush.horizontalGradient(listOf(BellisGold, BellisGold.copy(alpha = 0.7f))))
                     )
+                }
 
+                if (profile.isSignedIn) {
                     Text(
-                        text = welcomeMessage,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = BellisTextSecondary,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.testTag("splash_greeting_message")
+                        text = "${profile.bellisPoints} Bellis Points ready · Tap anywhere to enter",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = BellisGold,
+                        textAlign = TextAlign.Center
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
-
-            // Smooth warm loader bar
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(0.55f)
-                    .height(5.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.10f))
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(shimmerProgress)
-                        .height(5.dp)
-                        .clip(CircleShape)
-                        .background(Brush.horizontalGradient(listOf(BellisGold, BellisLime)))
-                )
-            }
-
-            if (profile.isSignedIn) {
-                Text(
-                    text = "${profile.bellisPoints} Bellis Points ready · Tap anywhere to enter",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = BellisLime
-                )
-            }
+            Text(
+                text = "CAMPUS CARE & DELIVERY · TAP TO ENTER",
+                style = MaterialTheme.typography.labelSmall,
+                color = BellisTextMuted,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
+            )
         }
-
-        Text(
-            text = "CAMPUS CARE & DELIVERY · TAP TO ENTER",
-            style = MaterialTheme.typography.labelSmall,
-            color = BellisTextMuted,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 36.dp)
-        )
     }
 }
 
@@ -606,13 +651,15 @@ fun EmptyPlaceholderState(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                color = BellisTextPrimary
+                color = BellisTextPrimary,
+                textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyMedium,
-                color = BellisTextMuted
+                color = BellisTextMuted,
+                textAlign = TextAlign.Center
             )
         }
     }

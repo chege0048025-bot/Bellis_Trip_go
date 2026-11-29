@@ -21,6 +21,12 @@ data class CampusZone(
     val priceKsh: Int
 )
 
+data class ScheduleTimeSlot(
+    val title: String,
+    val timeRange: String,
+    val tag: String
+)
+
 data class CartItem(
     val id: String,
     val name: String,
@@ -61,6 +67,22 @@ object PricingEngine {
     )
 
     val tripPriorities = listOf("Standard", "Express")
+
+    val scheduleDayOptions = listOf("Today", "Tomorrow", "Weekend")
+
+    val scheduleTimeSlots = listOf(
+        ScheduleTimeSlot("Morning", "8:30 AM", "Sunrise run"),
+        ScheduleTimeSlot("Midday", "12:30 PM", "Lunch drop"),
+        ScheduleTimeSlot("Past 4pm", "4:30 PM", "Peak campus"),
+        ScheduleTimeSlot("Evening", "7:30 PM", "Hostel night")
+    )
+
+    val quickTripNoteChips = listOf(
+        "Call on arrival",
+        "Leave at gate",
+        "Fragile parcel",
+        "Pay on delivery"
+    )
 
     fun expressSurcharge(priority: String): Int =
         if (priority.equals("Express", ignoreCase = true)) 30 else 0
@@ -138,6 +160,8 @@ object PricingEngine {
 
     fun buildWhatsAppOrderSummary(
         customerName: String,
+        customerPhone: String = "",
+        campusArea: String = "",
         cart: List<CartItem>,
         subtotalKsh: Int,
         deliveryFeeKsh: Int,
@@ -154,44 +178,54 @@ object PricingEngine {
             val current = grouped[key]
             grouped[key] = if (current == null) item to item.qty else current.first to (current.second + item.qty)
         }
+        val hasFood = cart.any { it.type != "errand" }
+        val hasErrand = cart.any { it.type == "errand" }
+        val orderTypeLabel = when {
+            hasFood && hasErrand -> "Food & Errands Order"
+            hasErrand -> "Errand Delivery"
+            else -> "Food Order"
+        }
         val lines = if (grouped.isEmpty()) {
-            "No items listed"
+            "• No items listed"
         } else {
             grouped.values.joinToString("\n") { (item, qty) ->
-                val emoji = if (item.type == "errand") "\uD83D\uDEF5" else "\uD83C\uDF72"
                 val hotelPart = item.hotel?.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
-                val detailPart = item.details?.takeIf { it.isNotBlank() }?.let { " — $it" }.orEmpty()
-                "${qty}x $emoji ${item.name}$hotelPart$detailPart - KES ${item.priceKsh * qty}"
+                val detailPart = item.details?.takeIf { it.isNotBlank() }?.let { " - $it" }.orEmpty()
+                "• ${qty}x ${item.name}$hotelPart$detailPart — KES ${item.priceKsh * qty}"
             }
         }
-        val safeName = customerName.trim().ifBlank { "there" }
+        val safeName = customerName.trim().ifBlank { "Student" }
+        val safePhone = customerPhone.trim().ifBlank { "Not provided" }
         val safeLoc = location.trim().ifBlank { "To be confirmed" }
-        val promoSection = buildString {
-            if (firstOrderPromoApplied) append("\n\n\uD83C\uDF89 First-order delivery promotion applied")
-            if (rewardsRedeemed) append("\n\uD83C\uDF1F Rewards redeemed successfully")
-        }
-        val rewardNote = if (isSignedIn) {
-            "\n\n✨ +5 Bellis Points will be credited once delivery is completed!"
+        val safeCampus = campusArea.trim()
+        val campusLine = if (safeCampus.isNotBlank() && !safeLoc.equals(safeCampus, ignoreCase = true)) {
+            "Campus: $safeCampus\n"
         } else {
             ""
         }
+        val promoSection = buildString {
+            if (firstOrderPromoApplied) append("\nPromo: 40% first-order delivery discount applied")
+            if (rewardsRedeemed) append("\nRewards: Bellis Points redeemed")
+            if (isSignedIn) append("\nLoyalty: +5 Bellis Points upon completed delivery")
+        }
         return """
-            Hello $safeName!
+            *BELLIS TRIPS — ORDER RECEIPT*
 
-            Welcome to Bellis Trips ✨
-            Here is your order summary:
+            Order Type: $orderTypeLabel
+            Customer: $safeName
+            Phone: $safePhone
+            ${campusLine}Delivery Location: $safeLoc
 
-            🍽️ ITEMS
+            *Items:*
             $lines
 
-            🍽️ Food Subtotal: KES $subtotalKsh
-            🛵 Base Delivery Fee: KES $deliveryFeeKsh
-            💰 GRAND TOTAL: KES $grandTotalKsh
+            Subtotal: KES $subtotalKsh
+            Delivery Fee: KES $deliveryFeeKsh
+            *Total: KES $grandTotalKsh*
 
-            💳 Payment: ${payment.label}
-            📍 Delivery location: $safeLoc$promoSection$rewardNote
+            Payment Method: ${payment.label}$promoSection
 
-            Thank you for choosing Bellis Trips. Please confirm availability and delivery timing.
+            Please confirm availability and rider ETA.
         """.trimIndent()
     }
 
@@ -206,29 +240,40 @@ object PricingEngine {
         isBulky: Boolean,
         zoneTitle: String,
         itemDescription: String,
+        notes: String = itemDescription,
+        isScheduled: Boolean = false,
+        scheduledDateLabel: String = "Today",
+        scheduledTimeWindow: String = "ASAP (Now)",
         contactPhone: String,
         deliveryFeeKsh: Int
     ): String {
-        val safeName = customerName.trim().ifBlank { "there" }
-        val refLine = tripId?.let { "🔖 Trip Ref: TR-${it.toString().padStart(4, '0')}\n" }.orEmpty()
-        val notesLine = itemDescription.trim().takeIf { it.isNotBlank() }?.let { "\n📝 Notes: $it" }.orEmpty()
-        val phoneLine = contactPhone.trim().takeIf { it.isNotBlank() }?.let { "\n📞 Phone: $it" }.orEmpty()
-        val zoneLine = zoneTitle.trim().takeIf { it.isNotBlank() }?.let { "\n🗺️ Route/Zone: $it" }.orEmpty()
+        val safeName = customerName.trim().ifBlank { "Campus Explorer" }
+        val refCode = tripId?.let { "TR-${it.toString().padStart(4, '0')}" } ?: "NEW PASS"
+        val resolvedNotes = notes.trim().ifBlank { itemDescription.trim() }
+        val notesLine = resolvedNotes.takeIf { it.isNotBlank() }?.let { "\n📝 *Notes:* $it" } ?: "\n📝 *Notes:* None added"
+        val phoneLine = contactPhone.trim().takeIf { it.isNotBlank() }?.let { "\n📞 *Contact:* $it" }.orEmpty()
+        val zoneLine = zoneTitle.trim().takeIf { it.isNotBlank() }?.let { "\n🗺️ *Route Zone:* $it" }.orEmpty()
         val bulkyNote = if (isBulky) " · Extra Bulky" else ""
+        val timingBlock = if (isScheduled) {
+            "🗓️ *Scheduled For:* $scheduledDateLabel · $scheduledTimeWindow"
+        } else {
+            "⚡ *Dispatch Window:* ASAP (Immediate Runner)"
+        }
         return """
-            Hello $safeName!
+            🟡 *BELLIS TRIPS — DISPATCH PASS ($refCode)*
+            ━━━━━━━━━━━━━━━━━━━━
+            Hey Bellis Dispatch! *$safeName* booked a trip:
 
-            Welcome to Bellis Trips ✨
-            Here is my trip request:
+            $timingBlock
+            🚚 *Service:* $serviceType ($itemCategory)
+            🚀 *Priority:* $priority$bulkyNote
 
-            $refLine🚚 Service Type: $serviceType
-            📦 Category: $itemCategory ($priority$bulkyNote)
-            📍 Pickup: ${pickupLocation.trim()}
-            🏁 Destination: ${destination.trim()}$zoneLine$notesLine$phoneLine
+            📍 *Pickup:* ${pickupLocation.trim()}
+            🏁 *Destination:* ${destination.trim()}$zoneLine$notesLine$phoneLine
 
-            💰 Estimated Delivery Fee: KES $deliveryFeeKsh
-
-            Please confirm runner availability and ETA.
+            💰 *Estimated Fee:* KES $deliveryFeeKsh
+            ━━━━━━━━━━━━━━━━━━━━
+            Please confirm runner dispatch & ETA! ✨
         """.trimIndent()
     }
 }

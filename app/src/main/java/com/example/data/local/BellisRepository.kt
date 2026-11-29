@@ -907,7 +907,7 @@ class BellisRepository(private val dao: BellisDao) {
         )
 
         val requestToUpdate = if (requestId != null) {
-            dao.getPendingPasswordResetByEmail(emailLower)
+            dao.getPasswordResetById(requestId) ?: dao.getPendingPasswordResetByEmail(emailLower)
         } else {
             dao.getPendingPasswordResetByEmail(emailLower)
         }

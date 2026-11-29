@@ -568,6 +568,10 @@ class BellisViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun notifyUser(message: String) {
+        _toastMessages.tryEmit(message)
+    }
+
     fun placeOrder(
         paymentMethod: PaymentMethod,
         customerName: String,
@@ -585,6 +589,8 @@ class BellisViewModel(application: Application) : AndroidViewModel(application) 
 
         val whatsAppText = PricingEngine.buildWhatsAppOrderSummary(
             customerName = customerName,
+            customerPhone = customerPhone,
+            campusArea = currentProfile.defaultLocation,
             cart = state.cart,
             subtotalKsh = state.subtotalKsh,
             deliveryFeeKsh = state.finalDeliveryFeeKsh,

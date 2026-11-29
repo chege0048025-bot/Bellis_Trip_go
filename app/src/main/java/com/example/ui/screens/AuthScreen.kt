@@ -10,13 +10,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.CardGiftcard
@@ -56,17 +59,21 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.security.AccountSecurityHelper
 import com.example.ui.components.BellisLogo
 import com.example.ui.components.BellisTextField
 import com.example.ui.components.GlassCard
 import com.example.ui.components.PageHeader
+import com.example.ui.theme.BellisCard
+import com.example.ui.theme.BellisCardElevated
+import com.example.ui.theme.BellisDarkText
 import com.example.ui.theme.BellisError
 import com.example.ui.theme.BellisGlassBorder
+import com.example.ui.theme.BellisGlassSurface
 import com.example.ui.theme.BellisGold
-import com.example.ui.theme.BellisLime
-import com.example.ui.theme.BellisPureBlack
+import com.example.ui.theme.BellisSuccess
 import com.example.ui.theme.BellisTextMuted
 import com.example.ui.theme.BellisTextPrimary
 import com.example.ui.theme.BellisTextSecondary
@@ -150,12 +157,20 @@ fun AuthScreen(
                                 Surface(
                                     onClick = { yearOfStudy = year },
                                     shape = CircleShape,
-                                    color = if (selected) BellisGold else Color.White.copy(alpha = 0.05f),
+                                    color = if (selected) BellisGold else BellisCardElevated,
                                     border = BorderStroke(1.dp, if (selected) BellisGold else BellisGlassBorder),
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .minimumInteractiveComponentSize()
                                 ) {
                                     Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 10.dp)) {
-                                        Text(year, style = MaterialTheme.typography.labelSmall, color = if (selected) BellisPureBlack else BellisTextSecondary)
+                                        Text(
+                                            text = year,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (selected) BellisDarkText else BellisTextSecondary,
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
                                     }
                                 }
                             }
@@ -210,7 +225,7 @@ fun AuthScreen(
                         )
 
                         HorizontalDivider(color = BellisGlassBorder)
-                        Text("TWO SECURITY QUESTIONS (PASSWORD RECOVERY)", style = MaterialTheme.typography.labelMedium, color = BellisLime)
+                        Text("TWO SECURITY QUESTIONS (PASSWORD RECOVERY)", style = MaterialTheme.typography.labelMedium, color = BellisGold)
                         Text("Required so you can reset a forgotten password even offline.", style = MaterialTheme.typography.bodySmall, color = BellisTextMuted)
 
                         SecurityQuestionSelector(label = "Security Question 1", question = question1, onClick = { pickerSlot = 1 }, testTag = "auth_pick_q1")
@@ -243,6 +258,7 @@ fun AuthScreen(
                                             onLookupQuestions(email)
                                                 .onSuccess { pair ->
                                                     loadedQuestions = pair
+                                                    showAdminResetFallback = false
                                                     statusMessage = "Security questions loaded. Answer both to reset your password."
                                                 }
                                                 .onFailure { err ->
@@ -254,25 +270,32 @@ fun AuthScreen(
                                     }
                                 },
                                 shape = CircleShape,
-                                colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisPureBlack),
+                                colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisDarkText),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .minimumInteractiveComponentSize()
                                     .testTag("auth_lookup_questions_button")
                             ) {
-                                Text("Find My Security Questions", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 6.dp))
+                                Text(
+                                    text = "Find My Security Questions",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(vertical = 6.dp)
+                                )
                             }
                         }
 
                         loadedQuestions?.let { (q1, q2) ->
                             Surface(
                                 shape = RoundedCornerShape(16.dp),
-                                color = Color.White.copy(alpha = 0.04f),
-                                border = BorderStroke(1.dp, BellisLime.copy(alpha = 0.35f)),
+                                color = BellisCardElevated,
+                                border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.35f)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    Text("VERIFY BOTH SECURITY QUESTIONS", style = MaterialTheme.typography.labelMedium, color = BellisLime)
+                                    Text("VERIFY BOTH SECURITY QUESTIONS", style = MaterialTheme.typography.labelMedium, color = BellisGold)
                                     Text("Q1: $q1", style = MaterialTheme.typography.labelLarge, color = BellisGold)
                                     BellisTextField(label = "Answer 1", value = recoveryAnswer1, onValueChange = { recoveryAnswer1 = it }, placeholder = "Enter answer 1", testTag = "auth_recovery_a1_input")
                                     Text("Q2: $q2", style = MaterialTheme.typography.labelLarge, color = BellisGold)
@@ -312,13 +335,13 @@ fun AuthScreen(
                                             }
                                         },
                                         shape = CircleShape,
-                                        colors = ButtonDefaults.buttonColors(containerColor = BellisLime, contentColor = BellisPureBlack),
+                                        colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisDarkText),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .minimumInteractiveComponentSize()
                                             .testTag("auth_verify_questions_button")
                                     ) {
-                                        Text("Verify & Reset Password", style = MaterialTheme.typography.titleMedium)
+                                        Text("Verify & Reset Password", style = MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
                             }
@@ -337,14 +360,16 @@ fun AuthScreen(
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = if (showAdminResetFallback) "Hide Admin Reset Request" else "Can't remember? Request Admin Reset",
-                                color = BellisGold
+                                color = BellisGold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
 
                         if (showAdminResetFallback) {
                             Surface(
                                 shape = RoundedCornerShape(16.dp),
-                                color = BellisGold.copy(alpha = 0.08f),
+                                color = BellisCardElevated,
                                 border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.35f)),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
@@ -380,13 +405,13 @@ fun AuthScreen(
                                             }
                                         },
                                         shape = CircleShape,
-                                        colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisPureBlack),
+                                        colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisDarkText),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .minimumInteractiveComponentSize()
                                             .testTag("auth_request_admin_reset_button")
                                     ) {
-                                        Text("Send Reset Request to Admin", style = MaterialTheme.typography.titleMedium)
+                                        Text("Send Reset Request to Admin", style = MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
                             }
@@ -397,7 +422,7 @@ fun AuthScreen(
                         Text(
                             text = statusMessage,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = if (isError) BellisError else BellisLime
+                            color = if (isError) BellisError else BellisSuccess
                         )
                     }
 
@@ -448,7 +473,7 @@ fun AuthScreen(
                                 }
                             },
                             shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisPureBlack),
+                            colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisDarkText),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .minimumInteractiveComponentSize()
@@ -457,6 +482,8 @@ fun AuthScreen(
                             Text(
                                 text = if (mode == AuthMode.SIGN_IN) "Sign in" else "Create account",
                                 style = MaterialTheme.typography.titleMedium,
+                                maxLines = 1,
+                                softWrap = false,
                                 modifier = Modifier.padding(vertical = 8.dp)
                             )
                         }
@@ -491,12 +518,14 @@ fun AuthScreen(
         val currentSelected = if (pickerSlot == 1) question1 else question2
         ModalBottomSheet(
             onDismissRequest = { pickerSlot = 0 },
-            containerColor = Color(0xFF111311),
+            containerColor = BellisCard,
             contentColor = BellisTextPrimary
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .navigationBarsPadding()
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -516,7 +545,7 @@ fun AuthScreen(
                         },
                         enabled = !isOther,
                         shape = RoundedCornerShape(14.dp),
-                        color = if (isSelected) BellisGold.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.04f),
+                        color = if (isSelected) BellisGold.copy(alpha = 0.16f) else BellisCardElevated,
                         border = BorderStroke(1.dp, if (isSelected) BellisGold else BellisGlassBorder),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -558,7 +587,7 @@ private fun SecurityQuestionSelector(
         Surface(
             onClick = onClick,
             shape = RoundedCornerShape(16.dp),
-            color = Color.White.copy(alpha = 0.05f),
+            color = BellisGlassSurface,
             border = BorderStroke(1.dp, BellisGlassBorder),
             modifier = Modifier
                 .fillMaxWidth()

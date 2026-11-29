@@ -64,10 +64,11 @@ import com.example.ui.components.GlassCard
 import com.example.ui.components.NotificationPreferencesCard
 import com.example.ui.components.PageHeader
 import com.example.ui.components.ReferralInviteCard
+import com.example.ui.theme.BellisCardElevated
+import com.example.ui.theme.BellisDarkText
 import com.example.ui.theme.BellisGlassBorder
 import com.example.ui.theme.BellisGold
-import com.example.ui.theme.BellisLime
-import com.example.ui.theme.BellisPureBlack
+import com.example.ui.theme.BellisSuccess
 import com.example.ui.theme.BellisTextMuted
 import com.example.ui.theme.BellisTextPrimary
 import com.example.ui.theme.BellisTextSecondary
@@ -186,7 +187,7 @@ fun ProfileScreen(
                         }
                         Surface(
                             shape = RoundedCornerShape(18.dp),
-                            color = Color.White.copy(alpha = 0.04f),
+                            color = BellisCardElevated,
                             border = BorderStroke(1.dp, BellisGlassBorder),
                             modifier = Modifier.weight(1f)
                         ) {
@@ -235,19 +236,19 @@ fun ProfileScreen(
                                 .minimumInteractiveComponentSize()
                                 .testTag("sign_out_button")
                         ) {
-                            Text("Sign out", color = BellisTextSecondary)
+                            Text("Sign out", color = BellisTextSecondary, maxLines = 1, softWrap = false)
                         }
                     } else {
                         Button(
                             onClick = onOpenAuth,
                             shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisPureBlack),
+                            colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisDarkText),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .minimumInteractiveComponentSize()
                                 .testTag("open_auth_button")
                         ) {
-                            Text("Sign in or create account", style = MaterialTheme.typography.labelLarge)
+                            Text("Sign in or create account", style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -342,7 +343,7 @@ fun ProfileScreen(
                             .background(BellisGold),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Filled.AccountCircle, contentDescription = null, tint = BellisPureBlack, modifier = Modifier.size(32.dp))
+                        Icon(Icons.Filled.AccountCircle, contentDescription = null, tint = BellisDarkText, modifier = Modifier.size(32.dp))
                     }
                     Text("Make every order quicker.", style = MaterialTheme.typography.headlineMedium)
                     Text("Add your delivery details for faster checkout.", style = MaterialTheme.typography.bodyMedium, color = BellisTextMuted)
@@ -376,13 +377,19 @@ fun ProfileScreen(
                     Button(
                         onClick = { onSaveDetails(name, phone, location) },
                         shape = RoundedCornerShape(18.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisPureBlack),
+                        colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisDarkText),
                         modifier = Modifier
                             .fillMaxWidth()
                             .minimumInteractiveComponentSize()
                             .testTag("save_profile_button")
                     ) {
-                        Text("Save delivery details", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 6.dp))
+                        Text(
+                            text = "Save delivery details",
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.padding(vertical = 6.dp)
+                        )
                     }
                 }
             }
@@ -403,7 +410,7 @@ fun ProfileScreen(
                     ) {
                         Text("RECENT ORDERS", style = MaterialTheme.typography.labelMedium, color = BellisGold)
                         TextButton(onClick = onOpenOrderHistory) {
-                            Text("See all →", color = BellisGold)
+                            Text("See all →", color = BellisGold, maxLines = 1, softWrap = false)
                         }
                     }
                     if (orders.isEmpty()) {
@@ -431,12 +438,14 @@ fun ProfileScreen(
                                     }
                                     Surface(
                                         shape = CircleShape,
-                                        color = if (order.status == "delivered") BellisLime.copy(alpha = 0.16f) else BellisGold.copy(alpha = 0.16f)
+                                        color = if (order.status == "delivered") BellisSuccess.copy(alpha = 0.16f) else BellisGold.copy(alpha = 0.16f)
                                     ) {
                                         Text(
                                             text = order.status.replace('_', ' ').uppercase(),
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = if (order.status == "delivered") BellisLime else BellisGold,
+                                            color = if (order.status == "delivered") BellisSuccess else BellisGold,
+                                            maxLines = 1,
+                                            softWrap = false,
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                         )
                                     }
@@ -454,7 +463,7 @@ fun ProfileScreen(
                                     Text(
                                         text = rewardLabel,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (order.rewardAwarded) BellisLime else BellisTextMuted
+                                        color = if (order.rewardAwarded) BellisSuccess else BellisTextMuted
                                     )
                                     if (order.orderType == "food") {
                                         TextButton(
@@ -463,7 +472,7 @@ fun ProfileScreen(
                                         ) {
                                             Icon(Icons.Filled.Replay, contentDescription = null, tint = BellisGold, modifier = Modifier.size(16.dp))
                                             Spacer(modifier = Modifier.size(4.dp))
-                                            Text("Reorder", color = BellisGold)
+                                            Text("Reorder", color = BellisGold, maxLines = 1, softWrap = false)
                                         }
                                     }
                                 }
@@ -507,7 +516,7 @@ fun ProfileScreen(
             item {
                 GlassCard(
                     onClick = { adminDialogOpen = true },
-                    borderColor = BellisLime.copy(alpha = 0.35f),
+                    borderColor = BellisGold.copy(alpha = 0.35f),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp)
@@ -522,10 +531,10 @@ fun ProfileScreen(
                             modifier = Modifier
                                 .size(42.dp)
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(BellisLime.copy(alpha = 0.14f)),
+                                .background(BellisGold.copy(alpha = 0.14f)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Filled.AdminPanelSettings, contentDescription = null, tint = BellisLime)
+                            Icon(Icons.Filled.AdminPanelSettings, contentDescription = null, tint = BellisGold)
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text("Admin & Operations Console", style = MaterialTheme.typography.titleMedium)

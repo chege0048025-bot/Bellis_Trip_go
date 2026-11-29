@@ -28,9 +28,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.data.local.OfflineCacheMetadataEntity
+import com.example.ui.theme.BellisCard
+import com.example.ui.theme.BellisCardElevated
+import com.example.ui.theme.BellisDarkText
 import com.example.ui.theme.BellisGold
-import com.example.ui.theme.BellisLime
-import com.example.ui.theme.BellisPureBlack
+import com.example.ui.theme.BellisSuccess
 import com.example.ui.theme.BellisTextMuted
 import com.example.ui.theme.BellisTextPrimary
 import com.example.ui.theme.BellisTextSecondary
@@ -70,8 +72,8 @@ fun OfflineCacheStatusBanner(
         }
     }
 
-    val accent = if (isOnline) BellisLime else BellisGold
-    val containerColor = if (isOnline) Color(0xFF10170E) else Color(0xFF1E170A)
+    val accent = if (isOnline) BellisSuccess else BellisGold
+    val containerColor = if (isOnline) BellisCard else BellisCardElevated
 
     Surface(
         modifier = modifier
@@ -130,7 +132,9 @@ fun OfflineCacheStatusBanner(
                         Text(
                             text = "Sync",
                             style = MaterialTheme.typography.labelSmall,
-                            color = accent
+                            color = accent,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
@@ -142,7 +146,9 @@ fun OfflineCacheStatusBanner(
                     Text(
                         text = "OFFLINE",
                         style = MaterialTheme.typography.labelSmall,
-                        color = BellisPureBlack,
+                        color = BellisDarkText,
+                        maxLines = 1,
+                        softWrap = false,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }

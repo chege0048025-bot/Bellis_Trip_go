@@ -2,18 +2,30 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val BellisBlack = Color(0xFF090A09)
-val BellisPureBlack = Color(0xFF000000)
-val BellisCard = Color(0xFF151715)
-val BellisCardElevated = Color(0xFF1C201B)
-val BellisGlassSurface = Color(0xFF111311)
-val BellisGlassBorder = Color(0x1FFFFFFF)
-val BellisGold = Color(0xFFFFCC00)
-val BellisLime = Color(0xFFD7FF3F)
-val BellisAmberDeep = Color(0xFFFFAD3D)
-val BellisAmberSoft = Color(0xFFFFDB70)
-val BellisTextPrimary = Color(0xFFFFFFFF)
-val BellisTextSecondary = Color(0xA6FFFFFF)
-val BellisTextMuted = Color(0x73FFFFFF)
+// Core refined dark charcoal palette
+val BellisBlack = Color(0xFF0E1014)
+val BellisBackground = BellisBlack
+val BellisPureBlack = Color(0xFF111111)
+val BellisDarkText = Color(0xFF111111)
+
+// Elevated surface cards & subtle 1dp borders
+val BellisCard = Color(0xFF171A21)
+val BellisCardElevated = Color(0xFF1E222B)
+val BellisGlassSurface = Color(0xFF13161D)
+val BellisGlassBorder = Color(0xFF262B36)
+
+// Brand accent: single warm gold + reserved WhatsApp confirmation green
+val BellisGold = Color(0xFFF5B800)
+val BellisAmberDeep = Color(0xFFD99B00)
+val BellisAmberSoft = Color(0xFFFFD866)
+val BellisWhatsAppGreen = Color(0xFF25D366)
+
+// Harmonized legacy/semantic tokens (neon lime replaced with warm gold / subtle emerald)
+val BellisLime = Color(0xFFF5B800)
+val BellisSuccess = Color(0xFF34D399)
 val BellisError = Color(0xFFF87171)
-val BellisSuccess = Color(0xFFD7FF3F)
+
+// Typography hierarchy
+val BellisTextPrimary = Color(0xFFF8FAFC)
+val BellisTextSecondary = Color(0xFFB3BAC6)
+val BellisTextMuted = Color(0xFF7D8596)

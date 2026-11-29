@@ -1,6 +1,8 @@
 package com.example.ui.components
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -42,13 +44,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.local.ReferralEntity
 import com.example.data.local.UserProfileEntity
+import com.example.ui.theme.BellisCardElevated
+import com.example.ui.theme.BellisDarkText
 import com.example.ui.theme.BellisGlassBorder
 import com.example.ui.theme.BellisGold
-import com.example.ui.theme.BellisLime
-import com.example.ui.theme.BellisPureBlack
+import com.example.ui.theme.BellisSuccess
 import com.example.ui.theme.BellisTextMuted
 import com.example.ui.theme.BellisTextPrimary
 import com.example.ui.theme.BellisTextSecondary
@@ -71,7 +75,7 @@ fun ReferralInviteCard(
     )
 
     GlassCard(
-        borderColor = BellisLime.copy(alpha = 0.35f),
+        borderColor = BellisGold.copy(alpha = 0.35f),
         modifier = modifier
             .fillMaxWidth()
             .testTag("referral_program_card")
@@ -85,13 +89,13 @@ fun ReferralInviteCard(
                     modifier = Modifier
                         .size(44.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(BellisLime.copy(alpha = 0.16f)),
+                        .background(BellisGold.copy(alpha = 0.16f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Filled.CardGiftcard, contentDescription = null, tint = BellisLime)
+                    Icon(Icons.Filled.CardGiftcard, contentDescription = null, tint = BellisGold)
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("INVITE FRIENDS · +15 PTS EACH", style = MaterialTheme.typography.labelMedium, color = BellisLime)
+                    Text("INVITE FRIENDS · +15 PTS EACH", style = MaterialTheme.typography.labelMedium, color = BellisGold)
                     Text("Campus Referral Rewards", style = MaterialTheme.typography.titleLarge, color = BellisTextPrimary)
                 }
             }
@@ -106,13 +110,18 @@ fun ReferralInviteCard(
                 Button(
                     onClick = onOpenAuth,
                     shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = BellisLime, contentColor = BellisPureBlack),
+                    colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisDarkText),
                     modifier = Modifier
                         .fillMaxWidth()
                         .minimumInteractiveComponentSize()
                         .testTag("referral_sign_in_button")
                 ) {
-                    Text("Sign in to unlock your invite code", style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        text = "Sign in to unlock your invite code",
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
             } else {
                 val inviteCode = profile.referralCode.ifBlank { "BELLIS-CAMPUS" }
@@ -130,12 +139,14 @@ fun ReferralInviteCard(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
-                            Text("YOUR INVITE CODE", style = MaterialTheme.typography.labelSmall, color = BellisGold)
+                        Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                            Text("YOUR INVITE CODE", style = MaterialTheme.typography.labelSmall, color = BellisGold, maxLines = 1, softWrap = false)
                             Text(
                                 text = inviteCode,
                                 style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
                                 color = BellisTextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.testTag("my_referral_code_text")
                             )
                         }
@@ -145,7 +156,7 @@ fun ReferralInviteCard(
                                 copiedCode = true
                             },
                             shape = CircleShape,
-                            color = if (copiedCode) BellisLime else BellisGold,
+                            color = if (copiedCode) BellisSuccess else BellisGold,
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .testTag("copy_referral_code_button")
@@ -155,11 +166,13 @@ fun ReferralInviteCard(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
-                                Icon(Icons.Filled.ContentCopy, contentDescription = "Copy invite code", tint = BellisPureBlack, modifier = Modifier.size(15.dp))
+                                Icon(Icons.Filled.ContentCopy, contentDescription = "Copy invite code", tint = BellisDarkText, modifier = Modifier.size(15.dp))
                                 Text(
                                     text = if (copiedCode) "Copied!" else "Copy",
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = BellisPureBlack
+                                    color = BellisDarkText,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
                         }
@@ -169,35 +182,35 @@ fun ReferralInviteCard(
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Surface(
                         shape = RoundedCornerShape(14.dp),
-                        color = Color.White.copy(alpha = 0.04f),
+                        color = BellisCardElevated,
                         border = BorderStroke(1.dp, BellisGlassBorder),
                         modifier = Modifier.weight(1f)
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
-                            Text("${referrals.size}", style = MaterialTheme.typography.titleLarge, color = BellisTextPrimary)
-                            Text("Signed up", style = MaterialTheme.typography.labelSmall, color = BellisTextMuted)
+                            Text("${referrals.size}", style = MaterialTheme.typography.titleLarge, color = BellisTextPrimary, maxLines = 1, softWrap = false)
+                            Text("Signed up", style = MaterialTheme.typography.labelSmall, color = BellisTextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                     Surface(
                         shape = RoundedCornerShape(14.dp),
-                        color = Color.White.copy(alpha = 0.04f),
+                        color = BellisCardElevated,
                         border = BorderStroke(1.dp, BellisGlassBorder),
                         modifier = Modifier.weight(1f)
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
-                            Text("$completedReferrals", style = MaterialTheme.typography.titleLarge, color = BellisGold)
-                            Text("1st orders", style = MaterialTheme.typography.labelSmall, color = BellisTextMuted)
+                            Text("$completedReferrals", style = MaterialTheme.typography.titleLarge, color = BellisGold, maxLines = 1, softWrap = false)
+                            Text("1st orders", style = MaterialTheme.typography.labelSmall, color = BellisTextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                     Surface(
                         shape = RoundedCornerShape(14.dp),
-                        color = Color.White.copy(alpha = 0.04f),
+                        color = BellisCardElevated,
                         border = BorderStroke(1.dp, BellisGlassBorder),
                         modifier = Modifier.weight(1f)
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
-                            Text("+$totalBonusPts", style = MaterialTheme.typography.titleLarge, color = BellisLime)
-                            Text("Bonus pts", style = MaterialTheme.typography.labelSmall, color = BellisTextMuted)
+                            Text("+$totalBonusPts", style = MaterialTheme.typography.titleLarge, color = BellisSuccess, maxLines = 1, softWrap = false)
+                            Text("Bonus pts", style = MaterialTheme.typography.labelSmall, color = BellisTextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -205,24 +218,38 @@ fun ReferralInviteCard(
                 OutlinedButton(
                     onClick = {
                         val shareText = "Hungry on campus? Order fast on Bellis Trips across Egerton! Sign up using my referral code $inviteCode and get +5 bonus points after your first delivered order."
-                        val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, shareText)
-                        }
-                        runCatching {
-                            context.startActivity(Intent.createChooser(sendIntent, "Share Bellis Trips Invite"))
+                        val waIntent = Intent(
+                            Intent.ACTION_VIEW,
+                            Uri.parse("https://wa.me/?text=${Uri.encode(shareText)}")
+                        )
+                        try {
+                            context.startActivity(waIntent)
+                        } catch (_: ActivityNotFoundException) {
+                            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, shareText)
+                            }
+                            runCatching {
+                                context.startActivity(Intent.createChooser(sendIntent, "Share Bellis Trips Invite"))
+                            }
                         }
                     },
                     shape = CircleShape,
-                    border = BorderStroke(1.dp, BellisLime),
+                    border = BorderStroke(1.dp, BellisGold),
                     modifier = Modifier
                         .fillMaxWidth()
                         .minimumInteractiveComponentSize()
                         .testTag("share_referral_code_button")
                 ) {
-                    Icon(Icons.Filled.Share, contentDescription = null, tint = BellisLime, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Filled.Share, contentDescription = null, tint = BellisGold, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Share Invite on WhatsApp & Friends", color = BellisLime)
+                    Text(
+                        text = "Share Invite via WhatsApp",
+                        color = BellisGold,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
 
                 if (referrals.isNotEmpty()) {
@@ -249,12 +276,14 @@ fun ReferralInviteCard(
                             }
                             Surface(
                                 shape = CircleShape,
-                                color = if (completed) BellisLime.copy(alpha = 0.16f) else BellisGold.copy(alpha = 0.16f)
+                                color = if (completed) BellisSuccess.copy(alpha = 0.16f) else BellisGold.copy(alpha = 0.16f)
                             ) {
                                 Text(
                                     text = if (completed) "+${entry.bonusPoints} PTS EARNED" else "PENDING 1ST ORDER",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (completed) BellisLime else BellisGold,
+                                    color = if (completed) BellisSuccess else BellisGold,
+                                    maxLines = 1,
+                                    softWrap = false,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                 )
                             }

@@ -64,6 +64,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.local.AdminAuthOutcome
 import com.example.data.local.AdminSecurityEntity
@@ -85,11 +86,13 @@ import com.example.ui.components.EmptyPlaceholderState
 import com.example.ui.components.GlassCard
 import com.example.ui.components.HotelCoverImage
 import com.example.ui.components.PageHeader
+import com.example.ui.theme.BellisCardElevated
+import com.example.ui.theme.BellisDarkText
 import com.example.ui.theme.BellisError
 import com.example.ui.theme.BellisGlassBorder
+import com.example.ui.theme.BellisGlassSurface
 import com.example.ui.theme.BellisGold
-import com.example.ui.theme.BellisLime
-import com.example.ui.theme.BellisPureBlack
+import com.example.ui.theme.BellisSuccess
 import com.example.ui.theme.BellisTextMuted
 import com.example.ui.theme.BellisTextPrimary
 import com.example.ui.theme.BellisTextSecondary
@@ -216,8 +219,8 @@ fun AdminScreen(
                     Surface(
                         onClick = { activeTab = tab },
                         shape = CircleShape,
-                        color = if (selected) BellisLime else Color.White.copy(alpha = 0.05f),
-                        border = BorderStroke(1.dp, if (selected) BellisLime else BellisGlassBorder),
+                        color = if (selected) BellisGold else BellisGlassSurface,
+                        border = BorderStroke(1.dp, if (selected) BellisGold else BellisGlassBorder),
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
                             .testTag("admin_tab_$tab")
@@ -225,7 +228,10 @@ fun AdminScreen(
                         Text(
                             text = tabLabel,
                             style = MaterialTheme.typography.labelLarge,
-                            color = if (selected) BellisPureBlack else BellisTextSecondary,
+                            color = if (selected) BellisDarkText else BellisTextSecondary,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp)
                         )
                     }
@@ -258,26 +264,26 @@ fun AdminScreen(
 
                         GlassCard(modifier = Modifier.fillMaxWidth()) {
                             Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Text("QUICK ACTIONS", style = MaterialTheme.typography.labelMedium, color = BellisLime)
+                                Text("QUICK ACTIONS", style = MaterialTheme.typography.labelMedium, color = BellisGold)
                                 Button(
                                     onClick = { activeTab = "Manage Hotels" },
                                     shape = RoundedCornerShape(16.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = BellisLime, contentColor = BellisPureBlack),
+                                    colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisDarkText),
                                     modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize()
                                 ) {
                                     Icon(Icons.Filled.Store, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Hotels, Bans, Prices & Meals (${allMenuItems.size})", style = MaterialTheme.typography.labelLarge)
+                                    Text("Hotels, Bans, Prices & Meals (${allMenuItems.size})", style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                                 Button(
                                     onClick = { activeTab = "Active Orders" },
                                     shape = RoundedCornerShape(16.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisPureBlack),
+                                    colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisDarkText),
                                     modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize()
                                 ) {
                                     Icon(Icons.Filled.LocalShipping, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Open runner queue ($activeOrdersCount active)", style = MaterialTheme.typography.labelLarge)
+                                    Text("Open runner queue ($activeOrdersCount active)", style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                                 OutlinedButton(
                                     onClick = { activeTab = "Password Resets" },
@@ -297,7 +303,9 @@ fun AdminScreen(
                                             "Student Password Reset Center (${studentAccounts.size} users)"
                                         },
                                         color = BellisGold,
-                                        style = MaterialTheme.typography.labelLarge
+                                        style = MaterialTheme.typography.labelLarge,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
@@ -337,7 +345,7 @@ fun AdminScreen(
                                         }
                                     },
                                     shape = RoundedCornerShape(16.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisPureBlack),
+                                    colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisDarkText),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .minimumInteractiveComponentSize()
@@ -345,7 +353,7 @@ fun AdminScreen(
                                 ) {
                                     Icon(Icons.Filled.Campaign, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Send Deal Notification", style = MaterialTheme.typography.labelLarge)
+                                    Text("Send Deal Notification", style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                         }
@@ -374,7 +382,7 @@ fun AdminScreen(
                         // Add / Edit Menu Item Studio
                         GlassCard(modifier = Modifier.fillMaxWidth()) {
                             Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Text("HOTEL MENU STUDIO", style = MaterialTheme.typography.labelMedium, color = BellisLime)
+                                Text("HOTEL MENU STUDIO", style = MaterialTheme.typography.labelMedium, color = BellisGold)
                                 Text(
                                     text = if (editingItemId != null) "Edit meal & price" else "Add meal to a hotel",
                                     style = MaterialTheme.typography.headlineMedium
@@ -419,13 +427,16 @@ fun AdminScreen(
                                         Surface(
                                             onClick = { itemCategory = cat },
                                             shape = CircleShape,
-                                            color = if (selected) BellisGold else Color.White.copy(alpha = 0.05f),
-                                            border = BorderStroke(1.dp, if (selected) BellisGold else BellisGlassBorder)
+                                            color = if (selected) BellisGold else BellisGlassSurface,
+                                            border = BorderStroke(1.dp, if (selected) BellisGold else BellisGlassBorder),
+                                            modifier = Modifier.minimumInteractiveComponentSize()
                                         ) {
                                             Text(
                                                 text = cat,
                                                 style = MaterialTheme.typography.labelLarge,
-                                                color = if (selected) BellisPureBlack else BellisTextSecondary,
+                                                color = if (selected) BellisDarkText else BellisTextSecondary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
                                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                                             )
                                         }
@@ -439,7 +450,7 @@ fun AdminScreen(
                                         )
                                     },
                                     shape = RoundedCornerShape(16.dp),
-                                    color = Color.White.copy(alpha = 0.04f),
+                                    color = BellisCardElevated,
                                     border = BorderStroke(1.dp, BellisGlassBorder),
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -482,7 +493,7 @@ fun AdminScreen(
                                     },
                                     enabled = hotelName.isNotBlank() && itemName.isNotBlank() && (itemPrice.toIntOrNull() ?: -1) >= 0,
                                     shape = RoundedCornerShape(16.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = BellisLime, contentColor = BellisPureBlack),
+                                    colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisDarkText),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .minimumInteractiveComponentSize()
@@ -490,7 +501,7 @@ fun AdminScreen(
                                 ) {
                                     Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text(if (editingItemId != null) "Update Meal" else "Save Meal", style = MaterialTheme.typography.titleMedium)
+                                    Text(if (editingItemId != null) "Update Meal" else "Save Meal", style = MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false)
                                 }
                             }
                         }
@@ -507,7 +518,7 @@ fun AdminScreen(
 
                         GlassCard(modifier = Modifier.fillMaxWidth()) {
                             Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text("MEALS CATALOG (${visibleItems.size} ITEMS)", style = MaterialTheme.typography.labelMedium, color = BellisLime)
+                                Text("MEALS CATALOG (${visibleItems.size} ITEMS)", style = MaterialTheme.typography.labelMedium, color = BellisGold)
                                 BellisTextField(
                                     label = "Search meals or hotel",
                                     value = catalogQuery,
@@ -540,7 +551,10 @@ fun AdminScreen(
                                                     Text(
                                                         text = row.name,
                                                         style = MaterialTheme.typography.titleMedium,
-                                                        color = if (row.available) BellisTextPrimary else BellisError
+                                                        color = if (row.available) BellisTextPrimary else BellisError,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                        modifier = Modifier.weight(1f, fill = false)
                                                     )
                                                     if (!row.available) {
                                                         Surface(shape = CircleShape, color = BellisError.copy(alpha = 0.18f)) {
@@ -548,6 +562,8 @@ fun AdminScreen(
                                                                 text = "BANNED",
                                                                 style = MaterialTheme.typography.labelSmall,
                                                                 color = BellisError,
+                                                                maxLines = 1,
+                                                                softWrap = false,
                                                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                                             )
                                                         }
@@ -556,7 +572,9 @@ fun AdminScreen(
                                                 Text(
                                                     text = "${row.hotelName} · KES ${row.priceKsh}",
                                                     style = MaterialTheme.typography.bodyMedium,
-                                                    color = BellisTextMuted
+                                                    color = BellisTextMuted,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
                                                 )
                                             }
                                         }
@@ -579,7 +597,7 @@ fun AdminScreen(
                                                 Icon(
                                                     imageVector = if (row.featured) Icons.Filled.Star else Icons.Outlined.StarBorder,
                                                     contentDescription = "Toggle featured for ${row.name}",
-                                                    tint = if (row.featured) BellisLime else BellisTextMuted
+                                                    tint = if (row.featured) BellisGold else BellisTextMuted
                                                 )
                                             }
                                             IconButton(
@@ -589,7 +607,7 @@ fun AdminScreen(
                                                 Icon(
                                                     imageVector = if (row.available) Icons.Filled.Block else Icons.Filled.CheckCircle,
                                                     contentDescription = if (row.available) "Ban ${row.name}" else "Restore ${row.name}",
-                                                    tint = if (row.available) BellisError else BellisLime
+                                                    tint = if (row.available) BellisError else BellisSuccess
                                                 )
                                             }
                                             IconButton(
@@ -661,9 +679,9 @@ fun AdminScreen(
 private fun AdminStatCard(label: String, value: String, modifier: Modifier = Modifier) {
     GlassCard(modifier = modifier) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = BellisTextMuted)
+            Text(label, style = MaterialTheme.typography.labelMedium, color = BellisTextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(modifier = Modifier.height(8.dp))
-            Text(value, style = MaterialTheme.typography.headlineMedium, color = BellisLime)
+            Text(value, style = MaterialTheme.typography.headlineMedium, color = BellisGold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

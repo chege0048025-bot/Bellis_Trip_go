@@ -46,10 +46,12 @@ import androidx.compose.ui.unit.dp
 import com.example.ui.components.BellisTextField
 import com.example.ui.components.GlassCard
 import com.example.ui.components.PageHeader
+import com.example.ui.theme.BellisBlack
+import com.example.ui.theme.BellisCard
+import com.example.ui.theme.BellisDarkText
 import com.example.ui.theme.BellisGlassBorder
 import com.example.ui.theme.BellisGold
-import com.example.ui.theme.BellisLime
-import com.example.ui.theme.BellisPureBlack
+import com.example.ui.theme.BellisSuccess
 import com.example.ui.theme.BellisTextMuted
 import com.example.ui.theme.BellisTextPrimary
 import com.example.ui.theme.BellisTextSecondary
@@ -98,7 +100,7 @@ fun MarketScreen(
                         .fillMaxWidth()
                         .background(
                             Brush.linearGradient(
-                                listOf(Color(0xFF242514), Color(0xFF151812), Color(0xFF0D0F0D))
+                                listOf(Color(0xFF261F09), BellisCard, BellisBlack)
                             )
                         )
                         .padding(22.dp)
@@ -118,7 +120,7 @@ fun MarketScreen(
                                 Icon(
                                     imageVector = Icons.Filled.MyLocation,
                                     contentDescription = null,
-                                    tint = BellisPureBlack
+                                    tint = BellisDarkText
                                 )
                             }
                             Text(
@@ -261,7 +263,7 @@ fun MarketScreen(
                         },
                         enabled = shop.isNotBlank() && request.isNotBlank(),
                         shape = RoundedCornerShape(18.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisPureBlack),
+                        colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisDarkText),
                         modifier = Modifier
                             .fillMaxWidth()
                             .minimumInteractiveComponentSize()
@@ -272,6 +274,8 @@ fun MarketScreen(
                         Text(
                             text = "Send scout request",
                             style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            softWrap = false,
                             modifier = Modifier.padding(vertical = 6.dp)
                         )
                     }
@@ -279,14 +283,14 @@ fun MarketScreen(
                     if (savedConfirmation) {
                         Surface(
                             shape = RoundedCornerShape(16.dp),
-                            color = BellisLime.copy(alpha = 0.1f),
-                            border = BorderStroke(1.dp, BellisLime.copy(alpha = 0.35f)),
+                            color = BellisSuccess.copy(alpha = 0.1f),
+                            border = BorderStroke(1.dp, BellisSuccess.copy(alpha = 0.35f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
                                 text = "Request added to your trip bag. We will confirm the shop and price before dispatch.",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = BellisLime,
+                                color = BellisSuccess,
                                 modifier = Modifier.padding(14.dp)
                             )
                         }
