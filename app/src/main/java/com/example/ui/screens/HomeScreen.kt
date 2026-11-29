@@ -26,15 +26,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.ShoppingBasket
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -64,10 +68,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.local.HotelWithMenuItems
+import com.example.data.local.OrderEntity
+import com.example.domain.CartItem
 import com.example.domain.PricingEngine
+import com.example.ui.components.ActiveOrderTrackerCard
 import com.example.ui.components.BellisLogo
 import com.example.ui.components.GlassCard
 import com.example.ui.components.HotelCoverImage
+import com.example.ui.components.NotificationPreferencesCard
 import com.example.ui.theme.BellisCard
 import com.example.ui.theme.BellisGlassBorder
 import com.example.ui.theme.BellisGold
@@ -113,9 +121,13 @@ private val homeSlides = listOf(
 @Composable
 fun HomeScreen(
     hotels: List<HotelWithMenuItems>,
+    orders: List<OrderEntity>,
     selectedLocation: String,
     bellisPoints: Int,
     hasOrderedBefore: Boolean,
+    isSignedIn: Boolean,
+    mealRemindersEnabled: Boolean,
+    dealAlertsEnabled: Boolean,
     cartCount: Int,
     onSelectLocation: (String) -> Unit,
     onOpenFood: () -> Unit,
@@ -123,10 +135,25 @@ fun HomeScreen(
     onOpenMarket: () -> Unit,
     onOpenMove: () -> Unit,
     onOpenCart: () -> Unit,
-    onOpenProfile: () -> Unit
+    onOpenProfile: () -> Unit,
+    onOpenOrderHistory: () -> Unit,
+    onOpenAuth: () -> Unit,
+    onAddToCart: (CartItem) -> Unit,
+    onConfirmDelivered: (Long) -> Unit,
+    onUpdateNotificationPreferences: (Boolean, Boolean) -> Unit,
+    onSendTestDealAlert: () -> Unit
 ) {
     var locationSheetOpen by remember { mutableStateOf(false) }
+    var notificationsSheetOpen by remember { mutableStateOf(false) }
     val pagerState = rememberPagerState(pageCount = { homeSlides.size })
+    val studentBudgetPicks = remember(hotels) {
+        hotels.flatMap { entry ->
+            entry.items.filter { it.featured && it.priceKsh <= 120 }.take(2).map { entry.hotel to it }
+        }.sortedBy { it.second.priceKsh }.take(10)
+    }
+    val activeOrder = remember(orders) {
+        orders.firstOrNull { it.status !in listOf("delivered", "cancelled") }
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -152,10 +179,13 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Surface(
+                            onClick = { if (isSignedIn) onOpenProfile() else onOpenAuth() },
                             shape = CircleShape,
                             color = BellisGold.copy(alpha = 0.12f),
                             border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.3f)),
-                            modifier = Modifier.testTag("bellis_points_pill")
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("bellis_points_pill")
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -169,11 +199,28 @@ fun HomeScreen(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
-                                    text = "$bellisPoints",
+                                    text = if (isSignedIn) "$bellisPoints pts" else "Sign in",
                                     style = MaterialTheme.typography.labelLarge,
                                     color = BellisGold
                                 )
                             }
+                        }
+
+                        IconButton(
+                            onClick = { notificationsSheetOpen = true },
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .size(48.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.06f))
+                                .border(1.dp, BellisGlassBorder, CircleShape)
+                                .testTag("home_notifications_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Notifications,
+                                contentDescription = "Notification alerts",
+                                tint = BellisGold
+                            )
                         }
 
                         IconButton(
@@ -255,7 +302,35 @@ fun HomeScreen(
                     }
                 }
 
-                if (!hasOrderedBefore) {
+                if (!isSignedIn) {
+                    Surface(
+                        onClick = onOpenAuth,
+                        shape = RoundedCornerShape(18.dp),
+                        color = BellisGold.copy(alpha = 0.1f),
+                        border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.35f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("home_account_gate_banner")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.AutoAwesome,
+                                contentDescription = null,
+                                tint = BellisGold,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = "Sign in to earn +5 Bellis Points per completed delivery, get 40% OFF first delivery & rate hotels.",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = BellisGold
+                            )
+                        }
+                    }
+                } else if (!hasOrderedBefore) {
                     Surface(
                         shape = RoundedCornerShape(18.dp),
                         color = BellisGold.copy(alpha = 0.1f),
@@ -274,12 +349,20 @@ fun HomeScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
-                                text = "Welcome Bonus! Get 40% OFF your first delivery fee.",
+                                text = "Welcome Bonus! 40% OFF your first delivery + earn +5 pts once delivered.",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = BellisGold
                             )
                         }
                     }
+                }
+
+                if (activeOrder != null) {
+                    ActiveOrderTrackerCard(
+                        order = activeOrder,
+                        isSignedIn = isSignedIn,
+                        onConfirmDelivered = onConfirmDelivered
+                    )
                 }
             }
         }
@@ -560,6 +643,22 @@ fun HomeScreen(
                                         .fillMaxSize()
                                         .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f))))
                                 )
+                                if (hotel.isFavorite) {
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = Color.Black.copy(alpha = 0.68f),
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .padding(10.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Favorite,
+                                            contentDescription = "Favorite kitchen",
+                                            tint = Color(0xFFFF5E7E),
+                                            modifier = Modifier.padding(6.dp).size(14.dp)
+                                        )
+                                    }
+                                }
                                 Surface(
                                     shape = CircleShape,
                                     color = Color.Black.copy(alpha = 0.68f),
@@ -567,8 +666,9 @@ fun HomeScreen(
                                         .align(Alignment.BottomStart)
                                         .padding(10.dp)
                                 ) {
+                                    val countTag = if (hotel.reviewCount > 0) " (${hotel.reviewCount})" else ""
                                     Text(
-                                        text = "${hotel.rating} ★",
+                                        text = "${hotel.rating} ★$countTag",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = BellisGold,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -584,11 +684,96 @@ fun HomeScreen(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Spacer(modifier = Modifier.height(3.dp))
+                                val startPrice = hotelWithItems.items.minOfOrNull { it.priceKsh } ?: 20
                                 Text(
-                                    text = "${hotelWithItems.items.size} picks · ${hotel.deliveryTime}",
+                                    text = "${hotelWithItems.items.size} meals · From KES $startPrice",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = BellisTextMuted
                                 )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Student Budget Picks (Real Menu Deals <= 120 KSh)
+        if (studentBudgetPicks.isNotEmpty()) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+                        Text("CAMPUS DEALS", style = MaterialTheme.typography.labelMedium, color = BellisLime)
+                        Text("Student budget picks", style = MaterialTheme.typography.headlineMedium, color = BellisTextPrimary)
+                    }
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        items(studentBudgetPicks, key = { "deal_${it.second.id}" }) { (hotel, item) ->
+                            GlassCard(
+                                onClick = { onOpenHotel(hotel.id) },
+                                cornerRadius = 22.dp,
+                                modifier = Modifier
+                                    .width(210.dp)
+                                    .testTag("home_budget_deal_${item.id}")
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = item.name,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = BellisTextPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = hotel.name,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = BellisTextMuted,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "KES ${item.priceKsh}",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = BellisGold
+                                        )
+                                        Surface(
+                                            onClick = {
+                                                onAddToCart(
+                                                    CartItem(
+                                                        id = "${hotel.name}-${item.name}",
+                                                        name = item.name,
+                                                        hotel = hotel.name,
+                                                        priceKsh = item.priceKsh,
+                                                        qty = 1,
+                                                        type = "food"
+                                                    )
+                                                )
+                                            },
+                                            shape = CircleShape,
+                                            color = BellisGold,
+                                            modifier = Modifier.minimumInteractiveComponentSize()
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                Icon(Icons.Filled.Add, contentDescription = "Quick add ${item.name}", tint = BellisPureBlack, modifier = Modifier.size(14.dp))
+                                                Text("Add", style = MaterialTheme.typography.labelLarge, color = BellisPureBlack)
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -679,6 +864,45 @@ fun HomeScreen(
                         )
                     }
                 }
+
+                GlassCard(
+                    onClick = onOpenOrderHistory,
+                    borderColor = BellisGold.copy(alpha = 0.25f),
+                    containerColor = BellisCard,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("home_order_history_button")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.History,
+                            contentDescription = null,
+                            tint = BellisGold,
+                            modifier = Modifier.size(24.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Order History",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = BellisTextPrimary
+                            )
+                            Text(
+                                text = if (isSignedIn) "View past deliveries, hotels & statuses" else "Sign in to view your delivery history",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = BellisTextMuted
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            tint = BellisGold
+                        )
+                    }
+                }
             }
         }
     }
@@ -741,6 +965,28 @@ fun HomeScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+
+    if (notificationsSheetOpen) {
+        ModalBottomSheet(
+            onDismissRequest = { notificationsSheetOpen = false },
+            containerColor = Color(0xFF111311),
+            contentColor = BellisTextPrimary
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 28.dp)
+            ) {
+                NotificationPreferencesCard(
+                    mealRemindersEnabled = mealRemindersEnabled,
+                    dealAlertsEnabled = dealAlertsEnabled,
+                    onUpdatePreferences = onUpdateNotificationPreferences,
+                    onSendTestDealAlert = onSendTestDealAlert
+                )
             }
         }
     }

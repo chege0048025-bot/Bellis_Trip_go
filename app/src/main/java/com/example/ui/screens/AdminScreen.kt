@@ -1,13 +1,12 @@
 package com.example.ui.screens
 
 import android.content.Intent
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -28,17 +27,28 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.AttachMoney
+import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.Campaign
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.LocalShipping
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Store
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -55,8 +65,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.data.local.AdminAuthOutcome
+import com.example.data.local.AdminSecurityEntity
 import com.example.data.local.HotelWithMenuItems
+import com.example.data.local.MenuItemEntity
 import com.example.data.local.OrderEntity
+import com.example.data.local.PasswordResetRequestEntity
+import com.example.data.local.StudentAccountEntity
+import com.example.data.local.TripRequestEntity
+import com.example.security.AdminSecurityHelper
+import com.example.ui.components.AdminAddHotelCard
+import com.example.ui.components.AdminHotelsModerationCard
+import com.example.ui.components.AdminOrdersAndTripsColumn
+import com.example.ui.components.AdminPasswordResetCenter
+import com.example.ui.components.AdminQuickPriceDialog
+import com.example.ui.components.AdminSecurityDashboardCard
 import com.example.ui.components.BellisTextField
 import com.example.ui.components.EmptyPlaceholderState
 import com.example.ui.components.GlassCard
@@ -71,21 +94,58 @@ import com.example.ui.theme.BellisTextMuted
 import com.example.ui.theme.BellisTextPrimary
 import com.example.ui.theme.BellisTextSecondary
 
-private val orderStatuses = listOf("todo", "accepted", "preparing", "picked_up", "delivered", "cancelled")
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AdminScreen(
+    isAdminEmailAuthorized: Boolean,
+    isAdminUnlocked: Boolean,
+    adminSecurity: AdminSecurityEntity,
     hotels: List<HotelWithMenuItems>,
     orders: List<OrderEntity>,
+    tripRequests: List<TripRequestEntity>,
+    studentAccounts: List<StudentAccountEntity>,
+    passwordResetRequests: List<PasswordResetRequestEntity>,
     onExit: () -> Unit,
+    onLockAdmin: () -> Unit,
+    onUpdatePasswordInDashboard: suspend (String, String) -> AdminAuthOutcome,
+    onAddHotel: (String, String, String, String, String, String?) -> Unit,
+    onToggleHotelBan: (Long, String, Boolean) -> Unit,
     onSaveMenuItem: (Long?, String, String, String, Int, String, String?) -> Unit,
+    onToggleMealAvailability: (Long, String, Boolean) -> Unit,
+    onModifyMealPrice: (Long, String, Int) -> Unit,
+    onToggleMealFeatured: (Long, String, Boolean) -> Unit,
     onDeleteMenuItem: (Long) -> Unit,
-    onUpdateOrderStatus: (Long, String) -> Unit
+    onUpdateOrderStatus: (Long, String) -> Unit,
+    onUpdateTripStatus: (Long, String) -> Unit,
+    onDeleteTripRequest: (Long) -> Unit,
+    onBroadcastDeal: (String, String, Int) -> Unit,
+    onResetStudentPassword: suspend (Long?, String, String, Boolean) -> Result<String>,
+    onDismissResetRequest: (PasswordResetRequestEntity) -> Unit
 ) {
+    if (!isAdminEmailAuthorized || !isAdminUnlocked) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            PageHeader(eyebrow = "Restricted", title = "Access Denied", onBack = onExit)
+            EmptyPlaceholderState(
+                icon = Icons.Filled.Lock,
+                title = "Admin access restricted",
+                subtitle = "Sign in as ${AdminSecurityHelper.ADMIN_EMAIL} and enter your valid admin password.",
+                modifier = Modifier.padding(20.dp)
+            )
+        }
+        return
+    }
+
+    BackHandler {
+        onLockAdmin()
+        onExit()
+    }
+
     val context = LocalContext.current
     var activeTab by remember { mutableStateOf("Overview") }
-    val tabs = listOf("Overview", "Manage Hotels", "Active Orders")
+    val pendingResetsCount = remember(passwordResetRequests) {
+        passwordResetRequests.count { it.status == "pending" }
+    }
+    val tabs = listOf("Overview", "Manage Hotels", "Active Orders", "Password Resets")
 
     var editingItemId by remember { mutableStateOf<Long?>(null) }
     var hotelName by remember { mutableStateOf("") }
@@ -95,6 +155,12 @@ fun AdminScreen(
     var itemCategory by remember { mutableStateOf("Mains") }
     var hotelPhotoUri by remember { mutableStateOf<String?>(null) }
     var selectedHotelFilter by remember { mutableStateOf("") }
+    var catalogQuery by remember { mutableStateOf("") }
+    var priceEditingItem by remember { mutableStateOf<MenuItemEntity?>(null) }
+
+    var dealHotel by remember { mutableStateOf("Amana Hotdishes") }
+    var dealItem by remember { mutableStateOf("Beef Pilau") }
+    var dealPrice by remember { mutableStateOf("100") }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -112,23 +178,29 @@ fun AdminScreen(
 
     val totalRevenue = orders.sumOf { it.totalKsh }
     val activeOrdersCount = orders.count { it.status !in listOf("delivered", "cancelled") }
-    val deliveredCount = orders.count { it.status == "delivered" }
+    val bannedHotelsCount = hotels.count { it.hotel.isBanned }
+    val bannedMealsCount = hotels.sumOf { entry -> entry.items.count { !it.available } }
     val allMenuItems = remember(hotels) { hotels.flatMap { it.items } }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("admin_dashboard_screen"),
         contentPadding = PaddingValues(bottom = 80.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
             PageHeader(
-                eyebrow = "Bellis Trips Admin · Operations",
+                eyebrow = "Admin · ${AdminSecurityHelper.ADMIN_EMAIL}",
                 title = activeTab,
-                onBack = onExit
+                onBack = {
+                    onLockAdmin()
+                    onExit()
+                }
             )
         }
 
-        // Admin Tab Switcher
+        // Tab Switcher
         item {
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 20.dp),
@@ -136,6 +208,11 @@ fun AdminScreen(
             ) {
                 items(tabs) { tab ->
                     val selected = activeTab == tab
+                    val tabLabel = if (tab == "Password Resets" && pendingResetsCount > 0) {
+                        "Password Resets ($pendingResetsCount)"
+                    } else {
+                        tab
+                    }
                     Surface(
                         onClick = { activeTab = tab },
                         shape = CircleShape,
@@ -146,7 +223,7 @@ fun AdminScreen(
                             .testTag("admin_tab_$tab")
                     ) {
                         Text(
-                            text = tab,
+                            text = tabLabel,
                             style = MaterialTheme.typography.labelLarge,
                             color = if (selected) BellisPureBlack else BellisTextSecondary,
                             modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp)
@@ -163,29 +240,20 @@ fun AdminScreen(
                         modifier = Modifier.padding(horizontal = 20.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                        AdminSecurityDashboardCard(
+                            adminSecurity = adminSecurity,
+                            onUpdatePasswordInDashboard = onUpdatePasswordInDashboard,
+                            onLockAdmin = onLockAdmin,
+                            onExit = onExit
+                        )
+
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            AdminStatCard(
-                                label = "TOTAL EARNINGS",
-                                value = "KES $totalRevenue",
-                                modifier = Modifier.weight(1f)
-                            )
-                            AdminStatCard(
-                                label = "ACTIVE DELIVERIES",
-                                value = "$activeOrdersCount",
-                                modifier = Modifier.weight(1f)
-                            )
+                            AdminStatCard("TOTAL EARNINGS", "KES $totalRevenue", Modifier.weight(1f))
+                            AdminStatCard("ACTIVE ORDERS", "$activeOrdersCount", Modifier.weight(1f))
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            AdminStatCard(
-                                label = "TOTAL ORDERS",
-                                value = "${orders.size}",
-                                modifier = Modifier.weight(1f)
-                            )
-                            AdminStatCard(
-                                label = "DELIVERED",
-                                value = "$deliveredCount",
-                                modifier = Modifier.weight(1f)
-                            )
+                            AdminStatCard("HOTELS / BANNED", "${hotels.size} / $bannedHotelsCount", Modifier.weight(1f))
+                            AdminStatCard("MEALS / BANNED", "${allMenuItems.size} / $bannedMealsCount", Modifier.weight(1f))
                         }
 
                         GlassCard(modifier = Modifier.fillMaxWidth()) {
@@ -195,25 +263,89 @@ fun AdminScreen(
                                     onClick = { activeTab = "Manage Hotels" },
                                     shape = RoundedCornerShape(16.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = BellisLime, contentColor = BellisPureBlack),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .minimumInteractiveComponentSize()
+                                    modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize()
                                 ) {
                                     Icon(Icons.Filled.Store, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Manage hotel menus (${allMenuItems.size} items)", style = MaterialTheme.typography.labelLarge)
+                                    Text("Hotels, Bans, Prices & Meals (${allMenuItems.size})", style = MaterialTheme.typography.labelLarge)
                                 }
                                 Button(
                                     onClick = { activeTab = "Active Orders" },
                                     shape = RoundedCornerShape(16.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisPureBlack),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .minimumInteractiveComponentSize()
+                                    modifier = Modifier.fillMaxWidth().minimumInteractiveComponentSize()
                                 ) {
                                     Icon(Icons.Filled.LocalShipping, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text("Open runner queue ($activeOrdersCount active)", style = MaterialTheme.typography.labelLarge)
+                                }
+                                OutlinedButton(
+                                    onClick = { activeTab = "Password Resets" },
+                                    shape = RoundedCornerShape(16.dp),
+                                    border = BorderStroke(1.dp, if (pendingResetsCount > 0) BellisGold else BellisGlassBorder),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("admin_quick_password_resets_button")
+                                ) {
+                                    Icon(Icons.Filled.Key, contentDescription = null, tint = BellisGold, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = if (pendingResetsCount > 0) {
+                                            "Student Password Resets ($pendingResetsCount pending!)"
+                                        } else {
+                                            "Student Password Reset Center (${studentAccounts.size} users)"
+                                        },
+                                        color = BellisGold,
+                                        style = MaterialTheme.typography.labelLarge
+                                    )
+                                }
+                            }
+                        }
+
+                        GlassCard(modifier = Modifier.fillMaxWidth()) {
+                            Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text("CAMPUS DEAL ALERTS", style = MaterialTheme.typography.labelMedium, color = BellisGold)
+                                Text("Push a student deal notification", style = MaterialTheme.typography.titleLarge)
+                                BellisTextField(
+                                    label = "Hotel Name",
+                                    value = dealHotel,
+                                    onValueChange = { dealHotel = it },
+                                    placeholder = "Amana Hotdishes",
+                                    testTag = "admin_deal_hotel_input"
+                                )
+                                BellisTextField(
+                                    label = "Deal Meal",
+                                    value = dealItem,
+                                    onValueChange = { dealItem = it },
+                                    placeholder = "Beef Pilau",
+                                    testTag = "admin_deal_item_input"
+                                )
+                                BellisTextField(
+                                    label = "Promo Price (KSh)",
+                                    value = dealPrice,
+                                    onValueChange = { dealPrice = it.filter(Char::isDigit) },
+                                    placeholder = "100",
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    testTag = "admin_deal_price_input"
+                                )
+                                Button(
+                                    onClick = {
+                                        val p = dealPrice.toIntOrNull() ?: 100
+                                        if (dealHotel.isNotBlank() && dealItem.isNotBlank()) {
+                                            onBroadcastDeal(dealHotel.trim(), dealItem.trim(), p)
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(16.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = BellisGold, contentColor = BellisPureBlack),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("admin_broadcast_deal_button")
+                                ) {
+                                    Icon(Icons.Filled.Campaign, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("Send Deal Notification", style = MaterialTheme.typography.labelLarge)
                                 }
                             }
                         }
@@ -227,40 +359,24 @@ fun AdminScreen(
                         modifier = Modifier.padding(horizontal = 20.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        GlassCard(modifier = Modifier.fillMaxWidth()) {
-                            Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Text("HOTELS", style = MaterialTheme.typography.labelMedium, color = BellisLime)
-                                Text("Choose a hotel to edit", style = MaterialTheme.typography.titleLarge)
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    hotels.forEach { entry ->
-                                        val selected = selectedHotelFilter == entry.hotel.name
-                                        Surface(
-                                            onClick = {
-                                                selectedHotelFilter = if (selected) "" else entry.hotel.name
-                                                hotelName = entry.hotel.name
-                                            },
-                                            shape = RoundedCornerShape(14.dp),
-                                            color = if (selected) BellisLime.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.05f),
-                                            border = BorderStroke(1.dp, if (selected) BellisLime else BellisGlassBorder)
-                                        ) {
-                                            Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                                                Text(entry.hotel.name, style = MaterialTheme.typography.labelLarge)
-                                                Text("${entry.items.size} items", style = MaterialTheme.typography.bodyMedium, color = BellisTextMuted)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        AdminAddHotelCard(onAddHotel = onAddHotel)
 
+                        AdminHotelsModerationCard(
+                            hotels = hotels,
+                            selectedHotelFilter = selectedHotelFilter,
+                            onSelectHotelFilter = { next ->
+                                selectedHotelFilter = next
+                                if (next.isNotBlank()) hotelName = next
+                            },
+                            onToggleHotelBan = onToggleHotelBan
+                        )
+
+                        // Add / Edit Menu Item Studio
                         GlassCard(modifier = Modifier.fillMaxWidth()) {
                             Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text("HOTEL MENU STUDIO", style = MaterialTheme.typography.labelMedium, color = BellisLime)
                                 Text(
-                                    text = if (editingItemId != null) "Edit food item" else "Add food to a hotel",
+                                    text = if (editingItemId != null) "Edit meal & price" else "Add meal to a hotel",
                                     style = MaterialTheme.typography.headlineMedium
                                 )
 
@@ -268,7 +384,7 @@ fun AdminScreen(
                                     label = "Hotel Name",
                                     value = hotelName,
                                     onValueChange = { hotelName = it },
-                                    placeholder = "e.g. Njoro Fresh Bites",
+                                    placeholder = "e.g. Amana Hotdishes",
                                     testTag = "admin_hotel_name_input"
                                 )
                                 BellisTextField(
@@ -294,23 +410,24 @@ fun AdminScreen(
                                     testTag = "admin_item_price_input"
                                 )
 
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    listOf("Mains", "Sides", "Drinks").forEach { cat ->
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    listOf("Rice", "Ugali", "Chapati", "Chips & Fast Food", "Breakfast", "Drinks", "Sides & Extras").forEach { cat ->
                                         val selected = itemCategory == cat
                                         Surface(
                                             onClick = { itemCategory = cat },
                                             shape = CircleShape,
                                             color = if (selected) BellisGold else Color.White.copy(alpha = 0.05f),
-                                            border = BorderStroke(1.dp, if (selected) BellisGold else BellisGlassBorder),
-                                            modifier = Modifier.weight(1f)
+                                            border = BorderStroke(1.dp, if (selected) BellisGold else BellisGlassBorder)
                                         ) {
-                                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 10.dp)) {
-                                                Text(
-                                                    text = cat,
-                                                    style = MaterialTheme.typography.labelLarge,
-                                                    color = if (selected) BellisPureBlack else BellisTextSecondary
-                                                )
-                                            }
+                                            Text(
+                                                text = cat,
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = if (selected) BellisPureBlack else BellisTextSecondary,
+                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                            )
                                         }
                                     }
                                 }
@@ -373,54 +490,127 @@ fun AdminScreen(
                                 ) {
                                     Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text(if (editingItemId != null) "Update Item" else "Save Item", style = MaterialTheme.typography.titleMedium)
+                                    Text(if (editingItemId != null) "Update Meal" else "Save Meal", style = MaterialTheme.typography.titleMedium)
                                 }
                             }
                         }
 
-                        // Existing Catalog Items
-                        val visibleItems = if (selectedHotelFilter.isBlank()) allMenuItems
-                        else allMenuItems.filter { it.hotelName == selectedHotelFilter }
+                        // Existing Catalog Items with Search, Quick Price, Ban/Restore Meal, Featured, Edit, Delete
+                        val visibleItems = remember(allMenuItems, selectedHotelFilter, catalogQuery) {
+                            val q = catalogQuery.trim().lowercase()
+                            allMenuItems.filter { row ->
+                                val hotelMatch = selectedHotelFilter.isBlank() || row.hotelName == selectedHotelFilter
+                                val queryMatch = q.isBlank() || row.name.lowercase().contains(q) || row.hotelName.lowercase().contains(q)
+                                hotelMatch && queryMatch
+                            }
+                        }
 
                         GlassCard(modifier = Modifier.fillMaxWidth()) {
                             Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text("CATALOG (${visibleItems.size} ITEMS)", style = MaterialTheme.typography.labelMedium, color = BellisLime)
+                                Text("MEALS CATALOG (${visibleItems.size} ITEMS)", style = MaterialTheme.typography.labelMedium, color = BellisLime)
+                                BellisTextField(
+                                    label = "Search meals or hotel",
+                                    value = catalogQuery,
+                                    onValueChange = { catalogQuery = it },
+                                    placeholder = "Search pilau, smocha, price...",
+                                    leadingIcon = Icons.Filled.Search,
+                                    testTag = "admin_catalog_search_input"
+                                )
+
                                 visibleItems.forEachIndexed { idx, row ->
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                    ) {
-                                        HotelCoverImage(
-                                            coverKey = "food_hero",
-                                            customImageUri = hotels.firstOrNull { it.hotel.id == row.hotelId }?.hotel?.customImageUri,
-                                            contentDescription = row.name,
-                                            modifier = Modifier
-                                                .size(48.dp)
-                                                .clip(RoundedCornerShape(12.dp))
-                                        )
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(row.name, style = MaterialTheme.typography.titleMedium)
-                                            Text("${row.hotelName} · KES ${row.priceKsh}", style = MaterialTheme.typography.bodyMedium, color = BellisTextMuted)
-                                        }
-                                        IconButton(
-                                            onClick = {
-                                                editingItemId = row.id
-                                                hotelName = row.hotelName
-                                                itemName = row.name
-                                                itemDesc = row.description
-                                                itemPrice = row.priceKsh.toString()
-                                                itemCategory = row.category
-                                            },
-                                            modifier = Modifier.testTag("admin_edit_item_${row.id}")
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                                         ) {
-                                            Icon(Icons.Filled.Edit, contentDescription = "Edit ${row.name}", tint = BellisGold)
+                                            HotelCoverImage(
+                                                coverKey = "food_hero",
+                                                customImageUri = hotels.firstOrNull { it.hotel.id == row.hotelId }?.hotel?.customImageUri,
+                                                contentDescription = row.name,
+                                                modifier = Modifier
+                                                    .size(46.dp)
+                                                    .clip(RoundedCornerShape(12.dp))
+                                            )
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    Text(
+                                                        text = row.name,
+                                                        style = MaterialTheme.typography.titleMedium,
+                                                        color = if (row.available) BellisTextPrimary else BellisError
+                                                    )
+                                                    if (!row.available) {
+                                                        Surface(shape = CircleShape, color = BellisError.copy(alpha = 0.18f)) {
+                                                            Text(
+                                                                text = "BANNED",
+                                                                style = MaterialTheme.typography.labelSmall,
+                                                                color = BellisError,
+                                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                                Text(
+                                                    text = "${row.hotelName} · KES ${row.priceKsh}",
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    color = BellisTextMuted
+                                                )
+                                            }
                                         }
-                                        IconButton(
-                                            onClick = { onDeleteMenuItem(row.id) },
-                                            modifier = Modifier.testTag("admin_delete_item_${row.id}")
+
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.End,
+                                            verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Icon(Icons.Filled.Delete, contentDescription = "Delete ${row.name}", tint = BellisError)
+                                            IconButton(
+                                                onClick = { priceEditingItem = row },
+                                                modifier = Modifier.testTag("admin_price_item_${row.id}")
+                                            ) {
+                                                Icon(Icons.Filled.AttachMoney, contentDescription = "Modify price for ${row.name}", tint = BellisGold)
+                                            }
+                                            IconButton(
+                                                onClick = { onToggleMealFeatured(row.id, row.name, row.featured) },
+                                                modifier = Modifier.testTag("admin_feature_item_${row.id}")
+                                            ) {
+                                                Icon(
+                                                    imageVector = if (row.featured) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                                                    contentDescription = "Toggle featured for ${row.name}",
+                                                    tint = if (row.featured) BellisLime else BellisTextMuted
+                                                )
+                                            }
+                                            IconButton(
+                                                onClick = { onToggleMealAvailability(row.id, row.name, row.available) },
+                                                modifier = Modifier.testTag("admin_ban_item_${row.id}")
+                                            ) {
+                                                Icon(
+                                                    imageVector = if (row.available) Icons.Filled.Block else Icons.Filled.CheckCircle,
+                                                    contentDescription = if (row.available) "Ban ${row.name}" else "Restore ${row.name}",
+                                                    tint = if (row.available) BellisError else BellisLime
+                                                )
+                                            }
+                                            IconButton(
+                                                onClick = {
+                                                    editingItemId = row.id
+                                                    hotelName = row.hotelName
+                                                    itemName = row.name
+                                                    itemDesc = row.description
+                                                    itemPrice = row.priceKsh.toString()
+                                                    itemCategory = row.category
+                                                },
+                                                modifier = Modifier.testTag("admin_edit_item_${row.id}")
+                                            ) {
+                                                Icon(Icons.Filled.Edit, contentDescription = "Edit ${row.name}", tint = BellisGold)
+                                            }
+                                            IconButton(
+                                                onClick = { onDeleteMenuItem(row.id) },
+                                                modifier = Modifier.testTag("admin_delete_item_${row.id}")
+                                            ) {
+                                                Icon(Icons.Filled.Delete, contentDescription = "Delete ${row.name}", tint = BellisError)
+                                            }
                                         }
                                     }
                                     if (idx < visibleItems.lastIndex) {
@@ -435,76 +625,35 @@ fun AdminScreen(
 
             "Active Orders" -> {
                 item {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 20.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        if (orders.isEmpty()) {
-                            EmptyPlaceholderState(
-                                icon = Icons.Filled.LocalShipping,
-                                title = "No orders yet",
-                                subtitle = "New WhatsApp orders placed in Checkout will appear here."
-                            )
-                        } else {
-                            orders.forEach { order ->
-                                GlassCard(modifier = Modifier.fillMaxWidth()) {
-                                    Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text(
-                                                    text = "Order BT-${order.id.toString().padStart(4, '0')}",
-                                                    style = MaterialTheme.typography.titleMedium
-                                                )
-                                                Text(
-                                                    text = "${order.customerName} · ${order.deliveryLocation} · KES ${order.totalKsh}",
-                                                    style = MaterialTheme.typography.bodyMedium,
-                                                    color = BellisTextMuted
-                                                )
-                                            }
-                                            Surface(shape = CircleShape, color = BellisGold.copy(alpha = 0.16f)) {
-                                                Text(
-                                                    text = order.status.replace('_', ' ').uppercase(),
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = BellisGold,
-                                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                                )
-                                            }
-                                        }
-                                        Text(order.itemsSummary, style = MaterialTheme.typography.bodyMedium, color = BellisTextSecondary)
-                                        FlowRow(
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            orderStatuses.forEach { status ->
-                                                val active = order.status == status
-                                                Surface(
-                                                    onClick = { onUpdateOrderStatus(order.id, status) },
-                                                    shape = RoundedCornerShape(10.dp),
-                                                    color = if (active) BellisGold else Color.Transparent,
-                                                    border = BorderStroke(1.dp, if (active) BellisGold else BellisGlassBorder),
-                                                    modifier = Modifier.testTag("order_${order.id}_status_$status")
-                                                ) {
-                                                    Text(
-                                                        text = status.replace('_', ' '),
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        color = if (active) BellisPureBlack else BellisTextMuted,
-                                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    AdminOrdersAndTripsColumn(
+                        orders = orders,
+                        tripRequests = tripRequests,
+                        onUpdateOrderStatus = onUpdateOrderStatus,
+                        onUpdateTripStatus = onUpdateTripStatus,
+                        onDeleteTripRequest = onDeleteTripRequest
+                    )
+                }
+            }
+
+            "Password Resets" -> {
+                item {
+                    AdminPasswordResetCenter(
+                        requests = passwordResetRequests,
+                        studentAccounts = studentAccounts,
+                        onResetStudentPassword = onResetStudentPassword,
+                        onDismissRequest = onDismissResetRequest
+                    )
                 }
             }
         }
+    }
+
+    priceEditingItem?.let { target ->
+        AdminQuickPriceDialog(
+            menuItem = target,
+            onDismiss = { priceEditingItem = null },
+            onConfirmPrice = onModifyMealPrice
+        )
     }
 }
 

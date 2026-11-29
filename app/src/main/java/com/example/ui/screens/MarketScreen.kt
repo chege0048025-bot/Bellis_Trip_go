@@ -43,7 +43,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.example.domain.CartItem
 import com.example.ui.components.BellisTextField
 import com.example.ui.components.GlassCard
 import com.example.ui.components.PageHeader
@@ -58,7 +57,7 @@ import com.example.ui.theme.BellisTextSecondary
 @Composable
 fun MarketScreen(
     onBack: () -> Unit,
-    onAddToCart: (CartItem) -> Unit
+    onSubmitScoutRequest: (shop: String, itemRequest: String, budgetKsh: Int, notes: String) -> Unit
 ) {
     var shop by remember { mutableStateOf("") }
     var request by remember { mutableStateOf("") }
@@ -249,16 +248,11 @@ fun MarketScreen(
                     Button(
                         onClick = {
                             if (shop.isNotBlank() && request.isNotBlank()) {
-                                onAddToCart(
-                                    CartItem(
-                                        id = "scout-${System.currentTimeMillis()}",
-                                        name = request.trim(),
-                                        hotel = shop.trim(),
-                                        priceKsh = (budget.toIntOrNull() ?: 0).coerceAtLeast(0),
-                                        qty = 1,
-                                        type = "errand",
-                                        details = notes.trim().ifBlank { "Runner to confirm availability" }
-                                    )
+                                onSubmitScoutRequest(
+                                    shop.trim(),
+                                    request.trim(),
+                                    (budget.toIntOrNull() ?: 0).coerceAtLeast(0),
+                                    notes.trim()
                                 )
                                 savedConfirmation = true
                                 request = ""

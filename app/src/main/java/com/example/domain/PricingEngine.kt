@@ -34,7 +34,6 @@ data class CartItem(
 object PricingEngine {
     const val SUPPORT_PHONE = "0748088655"
     const val WHATSAPP_NUMBER = "254748088655"
-    const val ADMIN_PASSCODE = "4201"
 
     val campusLocationOptions = listOf(
         "Njoro hostels",
@@ -52,6 +51,19 @@ object PricingEngine {
         "Food", "Groceries", "Clothes", "Medics",
         "Documents", "Books", "Shopping", "Parcels"
     )
+
+    val serviceTypes = listOf(
+        "Campus Errand",
+        "Parcel Delivery",
+        "Food Pickup",
+        "Document Run",
+        "Scout a Shop"
+    )
+
+    val tripPriorities = listOf("Standard", "Express")
+
+    fun expressSurcharge(priority: String): Int =
+        if (priority.equals("Express", ignoreCase = true)) 30 else 0
 
     val campusZones = listOf(
         CampusZone(
@@ -96,14 +108,15 @@ object PricingEngine {
         mode: PricingMode,
         zoneIndex: Int,
         additionalKm: Float,
-        isBulky: Boolean
+        isBulky: Boolean,
+        priority: String = "Standard"
     ): Int {
         val base = if (mode == PricingMode.CAMPUS_HOTSPOTS) {
             campusZones.getOrElse(zoneIndex) { campusZones.first() }.priceKsh
         } else {
             150 + (additionalKm.coerceAtLeast(0f) * 25f).roundToInt()
         }
-        return (base + if (isBulky) 50 else 0).coerceAtLeast(0)
+        return (base + (if (isBulky) 50 else 0) + expressSurcharge(priority)).coerceAtLeast(0)
     }
 
     fun firstOrderDiscount(hasOrderedBefore: Boolean, cartNotEmpty: Boolean, deliveryFee: Int): Int {
@@ -132,7 +145,8 @@ object PricingEngine {
         payment: PaymentMethod,
         location: String,
         firstOrderPromoApplied: Boolean,
-        rewardsRedeemed: Boolean
+        rewardsRedeemed: Boolean,
+        isSignedIn: Boolean = false
     ): String {
         val grouped = linkedMapOf<String, Pair<CartItem, Int>>()
         cart.forEach { item ->
@@ -156,6 +170,11 @@ object PricingEngine {
             if (firstOrderPromoApplied) append("\n\n\uD83C\uDF89 First-order delivery promotion applied")
             if (rewardsRedeemed) append("\n\uD83C\uDF1F Rewards redeemed successfully")
         }
+        val rewardNote = if (isSignedIn) {
+            "\n\n✨ +5 Bellis Points will be credited once delivery is completed!"
+        } else {
+            ""
+        }
         return """
             Hello $safeName!
 
@@ -170,11 +189,46 @@ object PricingEngine {
             💰 GRAND TOTAL: KES $grandTotalKsh
 
             💳 Payment: ${payment.label}
-            📍 Delivery location: $safeLoc$promoSection
-
-            ✨ Woohoo! You just earned 5 Bellis Points on this trip!
+            📍 Delivery location: $safeLoc$promoSection$rewardNote
 
             Thank you for choosing Bellis Trips. Please confirm availability and delivery timing.
+        """.trimIndent()
+    }
+
+    fun buildWhatsAppTripSummary(
+        tripId: Long? = null,
+        customerName: String = "",
+        pickupLocation: String,
+        destination: String,
+        serviceType: String,
+        itemCategory: String,
+        priority: String,
+        isBulky: Boolean,
+        zoneTitle: String,
+        itemDescription: String,
+        contactPhone: String,
+        deliveryFeeKsh: Int
+    ): String {
+        val safeName = customerName.trim().ifBlank { "there" }
+        val refLine = tripId?.let { "🔖 Trip Ref: TR-${it.toString().padStart(4, '0')}\n" }.orEmpty()
+        val notesLine = itemDescription.trim().takeIf { it.isNotBlank() }?.let { "\n📝 Notes: $it" }.orEmpty()
+        val phoneLine = contactPhone.trim().takeIf { it.isNotBlank() }?.let { "\n📞 Phone: $it" }.orEmpty()
+        val zoneLine = zoneTitle.trim().takeIf { it.isNotBlank() }?.let { "\n🗺️ Route/Zone: $it" }.orEmpty()
+        val bulkyNote = if (isBulky) " · Extra Bulky" else ""
+        return """
+            Hello $safeName!
+
+            Welcome to Bellis Trips ✨
+            Here is my trip request:
+
+            $refLine🚚 Service Type: $serviceType
+            📦 Category: $itemCategory ($priority$bulkyNote)
+            📍 Pickup: ${pickupLocation.trim()}
+            🏁 Destination: ${destination.trim()}$zoneLine$notesLine$phoneLine
+
+            💰 Estimated Delivery Fee: KES $deliveryFeeKsh
+
+            Please confirm runner availability and ETA.
         """.trimIndent()
     }
 }

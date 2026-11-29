@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Remove
@@ -41,6 +42,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -68,6 +70,7 @@ import com.example.ui.components.BellisTextField
 import com.example.ui.components.EmptyPlaceholderState
 import com.example.ui.components.GlassCard
 import com.example.ui.components.PageHeader
+import com.example.ui.theme.BellisError
 import com.example.ui.theme.BellisGlassBorder
 import com.example.ui.theme.BellisGold
 import com.example.ui.theme.BellisLime
@@ -84,6 +87,7 @@ fun CartScreen(
     onBack: () -> Unit,
     onUpdateQty: (String, Int) -> Unit,
     onToggleRedeemRewards: (Boolean) -> Unit,
+    onOpenAuth: () -> Unit,
     onPlaceOrder: (PaymentMethod, String, String, String, (String) -> Unit) -> Unit
 ) {
     val context = LocalContext.current
@@ -92,6 +96,7 @@ fun CartScreen(
     var customerName by remember(profile.name) { mutableStateOf(profile.name) }
     var customerPhone by remember(profile.phone) { mutableStateOf(profile.phone) }
     var deliveryLocation by remember(profile.defaultLocation) { mutableStateOf(profile.defaultLocation) }
+    var checkoutError by remember { mutableStateOf<String?>(null) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -106,7 +111,7 @@ fun CartScreen(
             )
         }
 
-        // Bellis Rewards Summary
+        // Bellis Rewards Summary (Account-Gated)
         item {
             GlassCard(
                 modifier = Modifier
@@ -130,56 +135,86 @@ fun CartScreen(
                             )
                         }
                         Icon(
-                            imageVector = Icons.Filled.Star,
+                            imageVector = if (profile.isSignedIn) Icons.Filled.Star else Icons.Filled.Lock,
                             contentDescription = "Bellis Points",
                             tint = BellisGold,
                             modifier = Modifier.size(22.dp)
                         )
                     }
-                    if (pricingState.firstOrderDiscountKsh > 0) {
+                    if (!profile.isSignedIn) {
                         Text(
-                            text = "40% first delivery discount applied: -KES ${pricingState.firstOrderDiscountKsh}",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = BellisGold
+                            text = "Sign in with a student account to earn +5 Bellis Points when orders are delivered, claim your 40% first-order discount, and redeem 40 pts for free delivery.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = BellisTextMuted
                         )
-                    }
-                    if (profile.bellisPoints >= 40) {
-                        Surface(
-                            onClick = { onToggleRedeemRewards(!pricingState.redeemRewards) },
-                            shape = RoundedCornerShape(14.dp),
-                            color = Color.White.copy(alpha = 0.05f),
-                            border = BorderStroke(1.dp, BellisGlassBorder),
+                        OutlinedButton(
+                            onClick = onOpenAuth,
+                            shape = CircleShape,
+                            border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.45f)),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .testTag("redeem_rewards_toggle")
+                                .minimumInteractiveComponentSize()
+                                .testTag("cart_rewards_sign_in_button")
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = "Redeem 40 Points for Free Delivery",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = BellisTextPrimary
-                                )
-                                Checkbox(
-                                    checked = pricingState.redeemRewards,
-                                    onCheckedChange = onToggleRedeemRewards,
-                                    colors = CheckboxDefaults.colors(
-                                        checkedColor = BellisGold,
-                                        checkmarkColor = BellisPureBlack
-                                    )
-                                )
-                            }
+                            Text("Sign in to unlock Bellis Rewards", color = BellisGold)
                         }
-                    }
-                    if (pricingState.rewardsDiscountKsh > 0) {
+                    } else {
                         Text(
-                            text = "Rewards applied: -KES ${pricingState.rewardsDiscountKsh}",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = BellisLime
+                            text = "Balance: ${profile.bellisPoints} pts · +5 pts awarded after successful delivery",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = BellisTextMuted
                         )
+                        if (pricingState.firstOrderDiscountKsh > 0) {
+                            Text(
+                                text = "40% first delivery discount applied: -KES ${pricingState.firstOrderDiscountKsh}",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = BellisGold
+                            )
+                        }
+                        if (profile.bellisPoints >= 40) {
+                            Surface(
+                                onClick = { onToggleRedeemRewards(!pricingState.redeemRewards) },
+                                shape = RoundedCornerShape(14.dp),
+                                color = Color.White.copy(alpha = 0.05f),
+                                border = BorderStroke(1.dp, BellisGlassBorder),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("redeem_rewards_toggle")
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = "Redeem 40 Points for Free Delivery",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = BellisTextPrimary
+                                    )
+                                    Checkbox(
+                                        checked = pricingState.redeemRewards,
+                                        onCheckedChange = onToggleRedeemRewards,
+                                        colors = CheckboxDefaults.colors(
+                                            checkedColor = BellisGold,
+                                            checkmarkColor = BellisPureBlack
+                                        )
+                                    )
+                                }
+                            }
+                        } else {
+                            Text(
+                                text = "Earn ${40 - profile.bellisPoints} more points (${(40 - profile.bellisPoints + 4) / 5} deliveries) to unlock a free campus delivery.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = BellisTextMuted
+                            )
+                        }
+                        if (pricingState.rewardsDiscountKsh > 0) {
+                            Text(
+                                text = "Rewards applied: -KES ${pricingState.rewardsDiscountKsh}",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = BellisLime
+                            )
+                        }
                     }
                 }
             }
@@ -460,24 +495,43 @@ fun CartScreen(
                     Text("KES ${pricingState.grandTotalKsh}", style = MaterialTheme.typography.headlineMedium, color = BellisGold)
                 }
 
+                if (checkoutError != null) {
+                    Text(
+                        text = checkoutError.orEmpty(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = BellisError
+                    )
+                }
+
                 Button(
                     onClick = {
-                        onPlaceOrder(
-                            selectedPayment,
-                            customerName,
-                            customerPhone,
-                            deliveryLocation
-                        ) { messageText ->
-                            checkoutSheetOpen = false
-                            val encoded = Uri.encode(messageText)
-                            val waUri = Uri.parse("https://wa.me/${PricingEngine.WHATSAPP_NUMBER}?text=$encoded")
-                            val intent = Intent(Intent.ACTION_VIEW, waUri)
-                            runCatching { context.startActivity(intent) }.onFailure {
-                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(Intent.EXTRA_TEXT, messageText)
+                        when {
+                            customerPhone.trim().length < 9 -> {
+                                checkoutError = "Enter a valid phone number so our runner can reach you."
+                            }
+                            deliveryLocation.isBlank() -> {
+                                checkoutError = "Enter your hostel, gate, or delivery location."
+                            }
+                            else -> {
+                                checkoutError = null
+                                onPlaceOrder(
+                                    selectedPayment,
+                                    customerName.ifBlank { "Bellis Student" },
+                                    customerPhone.trim(),
+                                    deliveryLocation.trim()
+                                ) { messageText ->
+                                    checkoutSheetOpen = false
+                                    val encoded = Uri.encode(messageText)
+                                    val waUri = Uri.parse("https://wa.me/${PricingEngine.WHATSAPP_NUMBER}?text=$encoded")
+                                    val intent = Intent(Intent.ACTION_VIEW, waUri)
+                                    runCatching { context.startActivity(intent) }.onFailure {
+                                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(Intent.EXTRA_TEXT, messageText)
+                                        }
+                                        context.startActivity(Intent.createChooser(shareIntent, "Send Bellis Trips Order"))
+                                    }
                                 }
-                                context.startActivity(Intent.createChooser(shareIntent, "Send Bellis Trips Order"))
                             }
                         }
                     },

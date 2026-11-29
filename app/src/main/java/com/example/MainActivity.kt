@@ -61,6 +61,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -74,8 +75,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.example.ui.BellisViewModel
+import com.example.ui.TripViewModel
 import com.example.ui.components.BellisSplashOverlay
 import com.example.ui.components.WelcomeBanner
+import com.example.ui.components.launchWhatsAppMessage
 import com.example.ui.navigation.AdminRoute
 import com.example.ui.navigation.AuthRoute
 import com.example.ui.navigation.CartRoute
@@ -84,6 +87,7 @@ import com.example.ui.navigation.HomeRoute
 import com.example.ui.navigation.HotelDetailRoute
 import com.example.ui.navigation.MarketRoute
 import com.example.ui.navigation.MoveRoute
+import com.example.ui.navigation.OrderHistoryRoute
 import com.example.ui.navigation.ProfileRoute
 import com.example.ui.screens.AdminScreen
 import com.example.ui.screens.AuthScreen
@@ -93,6 +97,7 @@ import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.HotelDetailScreen
 import com.example.ui.screens.MarketScreen
 import com.example.ui.screens.MoveScreen
+import com.example.ui.screens.OrderHistoryScreen
 import com.example.ui.screens.ProfileScreen
 import com.example.ui.theme.BellisBlack
 import com.example.ui.theme.BellisGlassBorder
@@ -123,21 +128,48 @@ private data class TopNavItem(
 )
 
 @Composable
-fun BellisTripsAppRoot(viewModel: BellisViewModel = viewModel()) {
+fun BellisTripsAppRoot(
+    viewModel: BellisViewModel = viewModel(),
+    tripViewModel: TripViewModel = viewModel()
+) {
+    val context = LocalContext.current
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
 
     val hotels by viewModel.hotels.collectAsStateWithLifecycle()
+    val adminHotels by viewModel.adminHotels.collectAsStateWithLifecycle()
     val orders by viewModel.orders.collectAsStateWithLifecycle()
+    val reviews by viewModel.reviews.collectAsStateWithLifecycle()
     val profile by viewModel.profile.collectAsStateWithLifecycle()
+    val referrals by viewModel.referrals.collectAsStateWithLifecycle()
+    val splashGreetingSeed by viewModel.splashGreetingSeed.collectAsStateWithLifecycle()
+    val adminSecurity by viewModel.adminSecurity.collectAsStateWithLifecycle()
+    val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
+    val cacheMetadata by viewModel.cacheMetadata.collectAsStateWithLifecycle()
+    val studentAccounts by viewModel.studentAccounts.collectAsStateWithLifecycle()
+    val passwordResetRequests by viewModel.passwordResetRequests.collectAsStateWithLifecycle()
+    val isAdminEmailAuthorized by viewModel.isAdminEmailAuthorized.collectAsStateWithLifecycle()
+    val isAdminUnlocked by viewModel.isAdminUnlocked.collectAsStateWithLifecycle()
     val cartPricing by viewModel.cartPricing.collectAsStateWithLifecycle()
     val splashVisible by viewModel.splashVisible.collectAsStateWithLifecycle()
+    val profileReady by viewModel.profileReady.collectAsStateWithLifecycle()
     val welcomeVisible by viewModel.welcomeBannerVisible.collectAsStateWithLifecycle()
+    val tripState by tripViewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(profile.phone) {
+        tripViewModel.prefillContactPhoneIfBlank(profile.phone)
+    }
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(Unit) {
         viewModel.toastMessages.collect { msg ->
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar(msg)
+        }
+    }
+    LaunchedEffect(Unit) {
+        tripViewModel.toastMessages.collect { msg ->
             snackbarHostState.currentSnackbarData?.dismiss()
             snackbarHostState.showSnackbar(msg)
         }
@@ -154,7 +186,8 @@ fun BellisTripsAppRoot(viewModel: BellisViewModel = viewModel()) {
     }
 
     val isTopBarHidden = currentDestination?.hasRoute<AdminRoute>() == true ||
-        currentDestination?.hasRoute<AuthRoute>() == true
+        currentDestination?.hasRoute<AuthRoute>() == true ||
+        currentDestination?.hasRoute<OrderHistoryRoute>() == true
     val isCartRoute = currentDestination?.hasRoute<CartRoute>() == true
 
     fun navigateTopLevel(route: Any) {
@@ -207,7 +240,8 @@ fun BellisTripsAppRoot(viewModel: BellisViewModel = viewModel()) {
                                             currentDestination?.hasRoute<MarketRoute>() == true
                                         MoveRoute -> currentDestination?.hasRoute<MoveRoute>() == true
                                         CartRoute -> currentDestination?.hasRoute<CartRoute>() == true
-                                        ProfileRoute -> currentDestination?.hasRoute<ProfileRoute>() == true
+                                        ProfileRoute -> currentDestination?.hasRoute<ProfileRoute>() == true ||
+                                            currentDestination?.hasRoute<OrderHistoryRoute>() == true
                                         else -> false
                                     }
                                     NavigationBarItem(
@@ -323,9 +357,13 @@ fun BellisTripsAppRoot(viewModel: BellisViewModel = viewModel()) {
                             composable<HomeRoute> {
                                 HomeScreen(
                                     hotels = hotels,
+                                    orders = orders,
                                     selectedLocation = profile.defaultLocation,
                                     bellisPoints = profile.bellisPoints,
                                     hasOrderedBefore = profile.hasOrderedBefore,
+                                    isSignedIn = profile.isSignedIn,
+                                    mealRemindersEnabled = profile.mealRemindersEnabled,
+                                    dealAlertsEnabled = profile.dealAlertsEnabled,
                                     cartCount = cartPricing.count,
                                     onSelectLocation = viewModel::updateDeliveryLocation,
                                     onOpenFood = { navigateTopLevel(FoodDirectoryRoute) },
@@ -333,15 +371,26 @@ fun BellisTripsAppRoot(viewModel: BellisViewModel = viewModel()) {
                                     onOpenMarket = { navController.navigate(MarketRoute) },
                                     onOpenMove = { navigateTopLevel(MoveRoute) },
                                     onOpenCart = { navigateTopLevel(CartRoute) },
-                                    onOpenProfile = { navigateTopLevel(ProfileRoute) }
+                                    onOpenProfile = { navigateTopLevel(ProfileRoute) },
+                                    onOpenOrderHistory = { navController.navigate(OrderHistoryRoute) },
+                                    onOpenAuth = { navController.navigate(AuthRoute) },
+                                    onAddToCart = viewModel::addToCart,
+                                    onConfirmDelivered = viewModel::confirmOrderDelivered,
+                                    onUpdateNotificationPreferences = viewModel::updateNotificationPreferences,
+                                    onSendTestDealAlert = viewModel::sendTestDealAlert
                                 )
                             }
 
                             composable<FoodDirectoryRoute> {
                                 FoodDirectoryScreen(
                                     hotels = hotels,
+                                    isOnline = isOnline,
+                                    cacheMetadata = cacheMetadata,
+                                    onRefreshCache = viewModel::refreshOfflineCache,
                                     onBack = { navController.popBackStack() },
                                     onSelectHotel = { hotelId -> navController.navigate(HotelDetailRoute(hotelId)) },
+                                    onAddToCart = viewModel::addToCart,
+                                    onToggleFavorite = viewModel::toggleHotelFavorite,
                                     onOpenMarket = { navController.navigate(MarketRoute) }
                                 )
                             }
@@ -349,24 +398,78 @@ fun BellisTripsAppRoot(viewModel: BellisViewModel = viewModel()) {
                             composable<HotelDetailRoute> { entry ->
                                 val route = entry.toRoute<HotelDetailRoute>()
                                 val hotel = hotels.firstOrNull { it.hotel.id == route.hotelId }
+                                val hotelReviews = reviews.filter { it.hotelId == route.hotelId }
                                 HotelDetailScreen(
                                     hotelWithItems = hotel,
+                                    reviews = hotelReviews,
+                                    isSignedIn = profile.isSignedIn,
+                                    userEmail = profile.email,
                                     onBack = { navController.popBackStack() },
-                                    onAddToCart = viewModel::addToCart
+                                    onAddToCart = viewModel::addToCart,
+                                    onToggleFavorite = viewModel::toggleHotelFavorite,
+                                    onSubmitReview = viewModel::submitHotelReview,
+                                    onOpenAuth = { navController.navigate(AuthRoute) }
                                 )
                             }
 
                             composable<MarketRoute> {
                                 MarketScreen(
                                     onBack = { navController.popBackStack() },
-                                    onAddToCart = viewModel::addToCart
+                                    onSubmitScoutRequest = { shop, itemRequest, budgetKsh, notes ->
+                                        tripViewModel.createScoutTripRequest(
+                                            shop = shop,
+                                            itemRequest = itemRequest,
+                                            destination = profile.defaultLocation,
+                                            budgetKsh = budgetKsh,
+                                            notes = notes,
+                                            contactPhone = profile.phone,
+                                            addToCart = viewModel::addToCart
+                                        )
+                                    }
                                 )
                             }
 
                             composable<MoveRoute> {
                                 MoveScreen(
+                                    tripState = tripState,
                                     onBack = { navController.popBackStack() },
-                                    onAddToCart = viewModel::addToCart
+                                    onUpdatePickup = tripViewModel::updatePickupLocation,
+                                    onUpdateDestination = tripViewModel::updateDestination,
+                                    onUpdateServiceType = tripViewModel::updateServiceType,
+                                    onUpdateCategory = tripViewModel::updateItemCategory,
+                                    onUpdateDescription = tripViewModel::updateItemDescription,
+                                    onUpdatePricingMode = tripViewModel::updatePricingMode,
+                                    onUpdateZoneIndex = tripViewModel::updateZoneIndex,
+                                    onUpdateDistanceKm = tripViewModel::updateDistanceKm,
+                                    onToggleBulky = tripViewModel::toggleBulky,
+                                    onUpdatePriority = tripViewModel::updatePriority,
+                                    onUpdateContactPhone = tripViewModel::updateContactPhone,
+                                    onSubmitViaWhatsApp = {
+                                        tripViewModel.submitTripViaWhatsApp(
+                                            customerName = profile.name,
+                                            onWhatsAppMessageReady = { msg ->
+                                                launchWhatsAppMessage(context, msg)
+                                            }
+                                        )
+                                    },
+                                    onSubmitTripRequest = { addToBag ->
+                                        tripViewModel.createTripRequest(
+                                            addToCart = if (addToBag) viewModel::addToCart else null
+                                        )
+                                    },
+                                    onSetStatusFilter = tripViewModel::setStatusFilter,
+                                    onSetServiceTypeFilter = tripViewModel::setServiceTypeFilter,
+                                    onUpdateTripStatus = { id, status ->
+                                        tripViewModel.updateTripStatus(id, status)
+                                    },
+                                    onDeleteTripRequest = tripViewModel::deleteTripRequest,
+                                    onSendSavedTripWhatsApp = { trip ->
+                                        val msg = tripViewModel.buildWhatsAppMessageForTrip(
+                                            trip = trip,
+                                            customerName = profile.name
+                                        )
+                                        launchWhatsAppMessage(context, msg)
+                                    }
                                 )
                             }
 
@@ -377,6 +480,7 @@ fun BellisTripsAppRoot(viewModel: BellisViewModel = viewModel()) {
                                     onBack = { navigateTopLevel(HomeRoute) },
                                     onUpdateQty = viewModel::updateCartQuantity,
                                     onToggleRedeemRewards = viewModel::setRedeemRewards,
+                                    onOpenAuth = { navController.navigate(AuthRoute) },
                                     onPlaceOrder = viewModel::placeOrder
                                 )
                             }
@@ -385,12 +489,43 @@ fun BellisTripsAppRoot(viewModel: BellisViewModel = viewModel()) {
                                 ProfileScreen(
                                     profile = profile,
                                     orders = orders,
+                                    referrals = referrals,
+                                    isAdminEmailAuthorized = isAdminEmailAuthorized,
+                                    adminSecurity = adminSecurity,
                                     onBack = { navigateTopLevel(HomeRoute) },
                                     onSaveDetails = viewModel::saveProfileDetails,
                                     onOpenAuth = { navController.navigate(AuthRoute) },
                                     onSignOut = viewModel::signOutStudent,
-                                    onUnlockAdmin = viewModel::unlockAdmin,
+                                    onConfirmDelivered = viewModel::confirmOrderDelivered,
+                                    onReorderOrder = { pastOrder ->
+                                        viewModel.reorderPastOrder(pastOrder)
+                                        navigateTopLevel(CartRoute)
+                                    },
+                                    onOpenOrderHistory = { navController.navigate(OrderHistoryRoute) },
+                                    onUpdateNotificationPreferences = viewModel::updateNotificationPreferences,
+                                    onSendTestDealAlert = viewModel::sendTestDealAlert,
+                                    onGenerateOneTimeAdminPassword = viewModel::generateOneTimeAdminPassword,
+                                    onVerifyAdminPassword = viewModel::verifyAdminPassword,
+                                    onConfigureInitialAdminPassword = viewModel::configureInitialAdminPassword,
+                                    onRotateAdminPassword = viewModel::rotateAdminPassword,
                                     onOpenAdmin = { navController.navigate(AdminRoute) }
+                                )
+                            }
+
+                            composable<OrderHistoryRoute> {
+                                OrderHistoryScreen(
+                                    profile = profile,
+                                    orders = orders,
+                                    isOnline = isOnline,
+                                    cacheMetadata = cacheMetadata,
+                                    onRefreshCache = viewModel::refreshOfflineCache,
+                                    onBack = { navController.popBackStack() },
+                                    onOpenAuth = { navController.navigate(AuthRoute) },
+                                    onConfirmDelivered = viewModel::confirmOrderDelivered,
+                                    onReorderOrder = { pastOrder ->
+                                        viewModel.reorderPastOrder(pastOrder)
+                                        navigateTopLevel(CartRoute)
+                                    }
                                 )
                             }
 
@@ -398,18 +533,42 @@ fun BellisTripsAppRoot(viewModel: BellisViewModel = viewModel()) {
                                 AuthScreen(
                                     onBack = { navController.popBackStack() },
                                     onSignIn = viewModel::signInStudent,
-                                    onCreateAccount = viewModel::createStudentAccount
+                                    onCreateAccount = viewModel::createStudentAccount,
+                                    onLookupQuestions = viewModel::lookupSecurityQuestions,
+                                    onResetWithQuestions = viewModel::verifySecurityQuestionsAndResetPassword,
+                                    onRequestAdminReset = viewModel::requestAdminPasswordReset
                                 )
                             }
 
                             composable<AdminRoute> {
                                 AdminScreen(
-                                    hotels = hotels,
+                                    isAdminEmailAuthorized = isAdminEmailAuthorized,
+                                    isAdminUnlocked = isAdminUnlocked,
+                                    adminSecurity = adminSecurity,
+                                    hotels = adminHotels,
                                     orders = orders,
-                                    onExit = { navController.popBackStack() },
+                                    tripRequests = tripState.allTrips,
+                                    studentAccounts = studentAccounts,
+                                    passwordResetRequests = passwordResetRequests,
+                                    onExit = {
+                                        viewModel.lockAdminSession()
+                                        navController.popBackStack()
+                                    },
+                                    onLockAdmin = viewModel::lockAdminSession,
+                                    onUpdatePasswordInDashboard = viewModel::updateAdminPasswordInDashboard,
+                                    onAddHotel = viewModel::addHotel,
+                                    onToggleHotelBan = viewModel::toggleHotelBan,
                                     onSaveMenuItem = viewModel::saveMenuItem,
+                                    onToggleMealAvailability = viewModel::toggleMealAvailability,
+                                    onModifyMealPrice = viewModel::modifyMealPrice,
+                                    onToggleMealFeatured = viewModel::toggleMealFeatured,
                                     onDeleteMenuItem = viewModel::deleteMenuItem,
-                                    onUpdateOrderStatus = { id, status -> viewModel.updateOrderStatus(id, status) }
+                                    onUpdateOrderStatus = { id, status -> viewModel.updateOrderStatus(id, status) },
+                                    onUpdateTripStatus = { id, status -> tripViewModel.updateTripStatus(id, status) },
+                                    onDeleteTripRequest = tripViewModel::deleteTripRequest,
+                                    onBroadcastDeal = viewModel::broadcastDealNotification,
+                                    onResetStudentPassword = viewModel::adminResetStudentPassword,
+                                    onDismissResetRequest = viewModel::dismissPasswordResetRequest
                                 )
                             }
                         }
@@ -423,7 +582,12 @@ fun BellisTripsAppRoot(viewModel: BellisViewModel = viewModel()) {
             enter = fadeIn(),
             exit = fadeOut()
         ) {
-            BellisSplashOverlay()
+            BellisSplashOverlay(
+                profile = profile,
+                profileReady = profileReady,
+                greetingSeed = splashGreetingSeed,
+                onContinue = viewModel::dismissSplash
+            )
         }
     }
 }

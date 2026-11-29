@@ -22,9 +22,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -33,6 +37,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -51,15 +57,19 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.data.local.HotelReviewEntity
 import com.example.data.local.HotelWithMenuItems
 import com.example.data.local.MenuItemEntity
 import com.example.domain.CartItem
 import com.example.ui.components.EmptyPlaceholderState
 import com.example.ui.components.GlassCard
 import com.example.ui.components.HotelCoverImage
+import com.example.ui.components.HotelReviewsSection
 import com.example.ui.components.PageHeader
+import com.example.ui.theme.BellisCard
 import com.example.ui.theme.BellisGlassBorder
 import com.example.ui.theme.BellisGold
+import com.example.ui.theme.BellisLime
 import com.example.ui.theme.BellisPureBlack
 import com.example.ui.theme.BellisTextMuted
 import com.example.ui.theme.BellisTextPrimary
@@ -69,8 +79,14 @@ import com.example.ui.theme.BellisTextSecondary
 @Composable
 fun HotelDetailScreen(
     hotelWithItems: HotelWithMenuItems?,
+    reviews: List<HotelReviewEntity>,
+    isSignedIn: Boolean,
+    userEmail: String,
     onBack: () -> Unit,
-    onAddToCart: (CartItem) -> Unit
+    onAddToCart: (CartItem) -> Unit,
+    onToggleFavorite: (Long, Boolean) -> Unit,
+    onSubmitReview: (Long, String, Int, String) -> Unit,
+    onOpenAuth: () -> Unit
 ) {
     if (hotelWithItems == null) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -85,23 +101,35 @@ fun HotelDetailScreen(
     }
 
     val hotel = hotelWithItems.hotel
-    var activeTab by remember { mutableStateOf("All items") }
+    var activeTab by remember(hotel.id) { mutableStateOf("All items") }
+    var searchQuery by remember(hotel.id) { mutableStateOf("") }
     var selectedMenuItem by remember { mutableStateOf<MenuItemEntity?>(null) }
     var quantity by remember { mutableIntStateOf(1) }
 
-    val tabs = listOf("All items", "Mains", "Sides", "Drinks")
-    val visibleItems = remember(hotelWithItems.items, activeTab) {
-        if (activeTab == "All items") hotelWithItems.items
-        else hotelWithItems.items.filter { it.category.equals(activeTab, ignoreCase = true) }
+    val tabs = remember(hotelWithItems.items) {
+        val preferredOrder = listOf("Rice", "Ugali", "Chapati", "Chips & Fast Food", "Breakfast", "Drinks", "Sides & Extras")
+        val present = hotelWithItems.items.map { it.category }.distinct()
+        val ordered = preferredOrder.filter { it in present } + present.filterNot { it in preferredOrder }
+        listOf("All items") + ordered
+    }
+    val minPrice = remember(hotelWithItems.items) { hotelWithItems.items.minOfOrNull { it.priceKsh } ?: 20 }
+
+    val visibleItems = remember(hotelWithItems.items, activeTab, searchQuery) {
+        val q = searchQuery.trim().lowercase()
+        hotelWithItems.items.filter { item ->
+            val tabMatch = activeTab == "All items" || item.category.equals(activeTab, ignoreCase = true)
+            val searchMatch = q.isBlank() || item.name.lowercase().contains(q) || item.description.lowercase().contains(q)
+            tabMatch && searchMatch
+        }
     }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 110.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            PageHeader(eyebrow = "Hotel menu", title = hotel.name, onBack = onBack)
+            PageHeader(eyebrow = "Hotel menu · ${hotelWithItems.items.size} items", title = hotel.name, onBack = onBack)
         }
 
         // Hero Banner
@@ -110,7 +138,7 @@ fun HotelDetailScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
-                    .height(210.dp)
+                    .height(200.dp)
                     .clip(RoundedCornerShape(28.dp))
                     .border(1.dp, BellisGlassBorder, RoundedCornerShape(28.dp))
             ) {
@@ -125,6 +153,22 @@ fun HotelDetailScreen(
                         .fillMaxSize()
                         .background(Brush.verticalGradient(listOf(Color.Transparent, BellisPureBlack.copy(alpha = 0.92f))))
                 )
+                IconButton(
+                    onClick = { onToggleFavorite(hotel.id, hotel.isFavorite) },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(12.dp)
+                        .minimumInteractiveComponentSize()
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.65f))
+                        .testTag("hotel_favorite_button_${hotel.id}")
+                ) {
+                    Icon(
+                        imageVector = if (hotel.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                        contentDescription = if (hotel.isFavorite) "Remove from favorites" else "Save to favorites",
+                        tint = if (hotel.isFavorite) Color(0xFFFF5E7E) else BellisTextPrimary
+                    )
+                }
                 Row(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
@@ -134,39 +178,66 @@ fun HotelDetailScreen(
                     verticalAlignment = Alignment.Bottom
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("CAMPUS FAVORITE", style = MaterialTheme.typography.labelMedium, color = BellisGold)
+                        Text(hotel.category.uppercase(), style = MaterialTheme.typography.labelMedium, color = BellisGold)
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(hotel.name, style = MaterialTheme.typography.headlineMedium, color = BellisTextPrimary)
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "${hotel.area} · ${hotel.deliveryTime} · ${hotel.priceRange}",
+                            text = "${hotel.area} · ${hotel.deliveryTime} · From KES $minPrice",
                             style = MaterialTheme.typography.bodyMedium,
                             color = BellisTextSecondary
                         )
                     }
-                    Surface(
-                        shape = CircleShape,
-                        color = BellisGold
-                    ) {
+                    Surface(shape = CircleShape, color = BellisGold) {
                         Row(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Filled.Star,
-                                contentDescription = null,
-                                tint = BellisPureBlack,
-                                modifier = Modifier.size(14.dp)
+                            Icon(Icons.Filled.Star, contentDescription = null, tint = BellisPureBlack, modifier = Modifier.size(14.dp))
+                            Text(
+                                text = if (hotel.reviewCount > 0) "${hotel.rating} (${hotel.reviewCount})" else hotel.rating,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = BellisPureBlack
                             )
-                            Text(hotel.rating, style = MaterialTheme.typography.labelLarge, color = BellisPureBlack)
                         }
                     }
                 }
             }
         }
 
-        // Menu Category Tabs
+        // In-hotel Menu Search Bar
+        item {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = { Text("Search ${hotel.name} menu...", color = BellisTextMuted) },
+                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = BellisTextMuted) },
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(Icons.Filled.Close, contentDescription = "Clear menu search", tint = BellisTextMuted)
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = Color.White.copy(alpha = 0.06f),
+                    unfocusedContainerColor = Color.White.copy(alpha = 0.045f),
+                    focusedBorderColor = BellisGold,
+                    unfocusedBorderColor = BellisGlassBorder,
+                    focusedTextColor = BellisTextPrimary,
+                    unfocusedTextColor = BellisTextPrimary
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .testTag("hotel_menu_search_input")
+            )
+        }
+
+        // Dynamic Menu Category Tabs
         item {
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 20.dp),
@@ -194,49 +265,91 @@ fun HotelDetailScreen(
             }
         }
 
-        // Menu Items List
-        item {
-            if (visibleItems.isEmpty()) {
+        if (visibleItems.isEmpty()) {
+            item {
                 EmptyPlaceholderState(
-                    title = "No items in $activeTab",
-                    subtitle = "Switch tabs to explore all meals from ${hotel.name}.",
+                    title = "No matching dishes",
+                    subtitle = "Try clearing the filter or search to see all meals from ${hotel.name}.",
                     modifier = Modifier.padding(horizontal = 20.dp)
                 )
-            } else {
+            }
+        } else {
+            items(visibleItems, key = { it.id }) { menuItem ->
                 GlassCard(
+                    onClick = {
+                        selectedMenuItem = menuItem
+                        quantity = 1
+                    },
+                    cornerRadius = 20.dp,
+                    containerColor = BellisCard.copy(alpha = 0.9f),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp),
-                    cornerRadius = 26.dp
+                        .padding(horizontal = 20.dp)
+                        .testTag("menu_item_row_${menuItem.id}")
                 ) {
-                    visibleItems.forEachIndexed { index, menuItem ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 18.dp, vertical = 16.dp)
-                                .testTag("menu_item_row_${menuItem.id}"),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
                                 Text(
                                     text = menuItem.name,
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = BellisTextPrimary
+                                    color = BellisTextPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
                                 )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = menuItem.description.ifBlank { "Freshly prepared and ready to go." },
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = BellisTextMuted,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                if (menuItem.featured) {
+                                    Surface(shape = CircleShape, color = BellisLime.copy(alpha = 0.16f)) {
+                                        Text(
+                                            text = "POPULAR",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = BellisLime,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        )
+                                    }
+                                }
                             }
+                            Spacer(modifier = Modifier.height(3.dp))
+                            Text(
+                                text = menuItem.description.ifBlank { "${menuItem.category} · Freshly prepared." },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = BellisTextMuted,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "KES ${menuItem.priceKsh}",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = BellisGold
+                            )
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                             Surface(
                                 onClick = {
-                                    selectedMenuItem = menuItem
-                                    quantity = 1
+                                    onAddToCart(
+                                        CartItem(
+                                            id = "${hotel.name}-${menuItem.name}",
+                                            name = menuItem.name,
+                                            hotel = hotel.name,
+                                            priceKsh = menuItem.priceKsh,
+                                            qty = 1,
+                                            type = "food"
+                                        )
+                                    )
                                 },
                                 shape = CircleShape,
                                 color = BellisGold,
@@ -244,20 +357,31 @@ fun HotelDetailScreen(
                                     .minimumInteractiveComponentSize()
                                     .testTag("select_menu_item_${menuItem.id}")
                             ) {
-                                Text(
-                                    text = "KES ${menuItem.priceKsh}",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = BellisPureBlack,
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-                                )
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(Icons.Filled.Add, contentDescription = "Add ${menuItem.name}", tint = BellisPureBlack, modifier = Modifier.size(16.dp))
+                                    Text("Add", style = MaterialTheme.typography.labelLarge, color = BellisPureBlack)
+                                }
                             }
-                        }
-                        if (index < visibleItems.lastIndex) {
-                            HorizontalDivider(color = BellisGlassBorder)
                         }
                     }
                 }
             }
+        }
+
+        item {
+            Spacer(modifier = Modifier.height(6.dp))
+            HotelReviewsSection(
+                hotel = hotel,
+                reviews = reviews,
+                isSignedIn = isSignedIn,
+                userEmail = userEmail,
+                onSubmitReview = onSubmitReview,
+                onOpenAuth = onOpenAuth
+            )
         }
     }
 
@@ -357,7 +481,7 @@ fun HotelDetailScreen(
                     Icon(Icons.Filled.ShoppingBag, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Add to cart",
+                        text = "Add $quantity to trip bag · KES ${item.priceKsh * quantity}",
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.padding(vertical = 8.dp)
                     )

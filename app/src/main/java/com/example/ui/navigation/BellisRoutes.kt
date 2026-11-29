@@ -24,6 +24,9 @@ data object CartRoute
 data object ProfileRoute
 
 @Serializable
+data object OrderHistoryRoute
+
+@Serializable
 data object AuthRoute
 
 @Serializable
