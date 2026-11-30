@@ -21,9 +21,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.filled.BrightnessAuto
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
@@ -49,7 +53,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.local.AdminAuthOutcome
 import com.example.data.local.AdminSecurityEntity
@@ -64,14 +70,10 @@ import com.example.ui.components.GlassCard
 import com.example.ui.components.NotificationPreferencesCard
 import com.example.ui.components.PageHeader
 import com.example.ui.components.ReferralInviteCard
-import com.example.ui.theme.BellisCardElevated
 import com.example.ui.theme.BellisDarkText
-import com.example.ui.theme.BellisGlassBorder
 import com.example.ui.theme.BellisGold
-import com.example.ui.theme.BellisSuccess
-import com.example.ui.theme.BellisTextMuted
-import com.example.ui.theme.BellisTextPrimary
-import com.example.ui.theme.BellisTextSecondary
+import com.example.ui.theme.BellisTheme
+import com.example.ui.theme.BellisThemeMode
 
 @Composable
 fun ProfileScreen(
@@ -80,6 +82,8 @@ fun ProfileScreen(
     referrals: List<ReferralEntity>,
     isAdminEmailAuthorized: Boolean,
     adminSecurity: AdminSecurityEntity,
+    themeMode: BellisThemeMode = BellisThemeMode.SYSTEM,
+    onSelectThemeMode: (BellisThemeMode) -> Unit = {},
     onBack: () -> Unit,
     onSaveDetails: (String, String, String) -> Unit,
     onOpenAuth: () -> Unit,
@@ -96,6 +100,7 @@ fun ProfileScreen(
     onOpenAdmin: () -> Unit,
     onReplayOnboarding: () -> Unit = {}
 ) {
+    val colors = BellisTheme.colors
     var name by remember(profile.name) { mutableStateOf(profile.name) }
     var phone by remember(profile.phone) { mutableStateOf(profile.phone) }
     var location by remember(profile.defaultLocation) { mutableStateOf(profile.defaultLocation) }
@@ -131,21 +136,21 @@ fun ProfileScreen(
                             Text(
                                 text = if (profile.isSignedIn) "STUDENT ACCOUNT" else "ACCOUNT REQUIRED",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = BellisGold
+                                color = colors.goldInk
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = if (profile.isSignedIn) profile.name.ifBlank { "Bellis Student" } else "Guest Mode",
                                 style = MaterialTheme.typography.headlineMedium,
-                                color = BellisTextPrimary
+                                color = colors.textPrimary
                             )
                             if (profile.isSignedIn && profile.email.isNotBlank()) {
-                                Text(profile.email, style = MaterialTheme.typography.bodyMedium, color = BellisTextMuted)
+                                Text(profile.email, style = MaterialTheme.typography.bodyMedium, color = colors.textMuted)
                             } else {
                                 Text(
                                     text = "Sign in to earn +5 pts per completed delivery, redeem points, view Order History & rate kitchens.",
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = BellisTextMuted
+                                    color = colors.textMuted
                                 )
                             }
                         }
@@ -153,13 +158,13 @@ fun ProfileScreen(
                             modifier = Modifier
                                 .size(52.dp)
                                 .clip(RoundedCornerShape(18.dp))
-                                .background(BellisGold.copy(alpha = 0.14f)),
+                                .background(colors.goldSoft),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = if (profile.isSignedIn) Icons.Filled.Star else Icons.Filled.Lock,
                                 contentDescription = null,
-                                tint = BellisGold,
+                                tint = colors.goldInk,
                                 modifier = Modifier.size(26.dp)
                             )
                         }
@@ -168,39 +173,45 @@ fun ProfileScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Surface(
                             shape = RoundedCornerShape(18.dp),
-                            color = BellisGold.copy(alpha = 0.12f),
-                            border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.25f)),
+                            color = colors.goldSoft,
+                            border = BorderStroke(1.dp, colors.goldInk.copy(alpha = 0.25f)),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Column(modifier = Modifier.padding(14.dp)) {
-                                Text(
-                                    text = if (profile.isSignedIn) "${profile.bellisPoints}" else "--",
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    color = BellisGold
-                                )
+                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Icon(Icons.Filled.Star, contentDescription = null, tint = colors.goldInk, modifier = Modifier.size(18.dp))
+                                    Text(
+                                        text = if (profile.isSignedIn) "${profile.bellisPoints}" else "--",
+                                        style = MaterialTheme.typography.headlineMedium,
+                                        color = colors.goldInk
+                                    )
+                                }
                                 Text(
                                     text = if (profile.isSignedIn) "Bellis Points" else "Sign in to earn",
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = BellisTextSecondary
+                                    color = colors.textSecondary
                                 )
                             }
                         }
                         Surface(
                             shape = RoundedCornerShape(18.dp),
-                            color = BellisCardElevated,
-                            border = BorderStroke(1.dp, BellisGlassBorder),
+                            color = colors.surfaceElevated,
+                            border = BorderStroke(1.dp, colors.border),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Column(modifier = Modifier.padding(14.dp)) {
-                                Text(
-                                    text = when {
-                                        !profile.isSignedIn -> "Locked"
-                                        profile.hasOrderedBefore -> "+5 / trip"
-                                        else -> "40% OFF"
-                                    },
-                                    style = MaterialTheme.typography.headlineMedium,
-                                    color = BellisTextPrimary
-                                )
+                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Icon(Icons.Filled.LocalOffer, contentDescription = null, tint = colors.goldInk, modifier = Modifier.size(16.dp))
+                                    Text(
+                                        text = when {
+                                            !profile.isSignedIn -> "Locked"
+                                            profile.hasOrderedBefore -> "+5 / trip"
+                                            else -> "40% OFF"
+                                        },
+                                        style = MaterialTheme.typography.headlineMedium,
+                                        color = colors.textPrimary
+                                    )
+                                }
                                 Text(
                                     text = when {
                                         !profile.isSignedIn -> "Rewards & ratings"
@@ -208,7 +219,7 @@ fun ProfileScreen(
                                         else -> "First-order bonus"
                                     },
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = BellisTextSecondary
+                                    color = colors.textSecondary
                                 )
                             }
                         }
@@ -219,24 +230,24 @@ fun ProfileScreen(
                             Text(
                                 "WhatsApp: ${profile.whatsapp.ifBlank { "Not set" }}",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = BellisTextSecondary
+                                color = colors.textSecondary
                             )
                             Text(
                                 "Campus: ${profile.campus.ifBlank { "Egerton" }}${if (profile.yearOfStudy.isNotBlank()) " · ${profile.yearOfStudy}" else ""}",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = BellisTextSecondary
+                                color = colors.textSecondary
                             )
                         }
                         OutlinedButton(
                             onClick = onSignOut,
                             shape = CircleShape,
-                            border = BorderStroke(1.dp, BellisGlassBorder),
+                            border = BorderStroke(1.dp, colors.border),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .minimumInteractiveComponentSize()
                                 .testTag("sign_out_button")
                         ) {
-                            Text("Sign out", color = BellisTextSecondary, maxLines = 1, softWrap = false)
+                            Text("Sign out", color = colors.textSecondary, maxLines = 1, softWrap = false)
                         }
                     } else {
                         Button(
@@ -249,6 +260,99 @@ fun ProfileScreen(
                                 .testTag("open_auth_button")
                         ) {
                             Text("Sign in or create account", style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
+                        }
+                    }
+                }
+            }
+        }
+
+        // Appearance: Light / Dark / Auto Mode Switcher
+        item {
+            GlassCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+                borderColor = colors.goldInk.copy(alpha = 0.25f)
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(13.dp))
+                                .background(colors.goldSoft),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = when (themeMode) {
+                                    BellisThemeMode.LIGHT -> Icons.Filled.LightMode
+                                    BellisThemeMode.DARK -> Icons.Filled.DarkMode
+                                    BellisThemeMode.SYSTEM -> Icons.Filled.BrightnessAuto
+                                },
+                                contentDescription = null,
+                                tint = colors.goldInk,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("APPEARANCE", style = MaterialTheme.typography.labelMedium, color = colors.goldInk)
+                            Text("Theme", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(CircleShape)
+                            .background(colors.surfaceElevated)
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        BellisThemeMode.entries.forEach { mode ->
+                            val selected = themeMode == mode
+                            val (label, icon) = when (mode) {
+                                BellisThemeMode.SYSTEM -> "Auto" to Icons.Filled.BrightnessAuto
+                                BellisThemeMode.LIGHT -> "Light" to Icons.Filled.LightMode
+                                BellisThemeMode.DARK -> "Dark" to Icons.Filled.DarkMode
+                            }
+                            Surface(
+                                onClick = { onSelectThemeMode(mode) },
+                                shape = CircleShape,
+                                color = if (selected) BellisGold else Color.Transparent,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("theme_mode_${mode.name}")
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = icon,
+                                        contentDescription = null,
+                                        tint = if (selected) BellisDarkText else colors.textSecondary,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                        ),
+                                        color = if (selected) BellisDarkText else colors.textSecondary,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -269,7 +373,7 @@ fun ProfileScreen(
         item {
             GlassCard(
                 onClick = onOpenOrderHistory,
-                borderColor = BellisGold.copy(alpha = 0.25f),
+                borderColor = colors.goldInk.copy(alpha = 0.25f),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
@@ -284,13 +388,13 @@ fun ProfileScreen(
                         modifier = Modifier
                             .size(42.dp)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(BellisGold.copy(alpha = 0.14f)),
+                            .background(colors.goldSoft),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Filled.History, contentDescription = null, tint = BellisGold)
+                        Icon(Icons.Filled.History, contentDescription = null, tint = colors.goldInk)
                     }
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Order History", style = MaterialTheme.typography.titleMedium, color = BellisTextPrimary)
+                        Text("Order History", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
                         Text(
                             text = if (profile.isSignedIn) {
                                 "Past deliveries with dates, statuses & hotels"
@@ -298,10 +402,10 @@ fun ProfileScreen(
                                 "Sign in to access your past deliveries"
                             },
                             style = MaterialTheme.typography.bodyMedium,
-                            color = BellisTextMuted
+                            color = colors.textMuted
                         )
                     }
-                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = BellisGold)
+                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = colors.goldInk)
                 }
             }
         }
@@ -345,8 +449,8 @@ fun ProfileScreen(
                     ) {
                         Icon(Icons.Filled.AccountCircle, contentDescription = null, tint = BellisDarkText, modifier = Modifier.size(32.dp))
                     }
-                    Text("Make every order quicker.", style = MaterialTheme.typography.headlineMedium)
-                    Text("Add your delivery details for faster checkout.", style = MaterialTheme.typography.bodyMedium, color = BellisTextMuted)
+                    Text("Make every order quicker.", style = MaterialTheme.typography.headlineMedium, color = colors.textPrimary)
+                    Text("Add your delivery details for faster checkout.", style = MaterialTheme.typography.bodyMedium, color = colors.textMuted)
 
                     BellisTextField(
                         label = "Name",
@@ -408,13 +512,13 @@ fun ProfileScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("RECENT ORDERS", style = MaterialTheme.typography.labelMedium, color = BellisGold)
+                        Text("RECENT ORDERS", style = MaterialTheme.typography.labelMedium, color = colors.goldInk)
                         TextButton(onClick = onOpenOrderHistory) {
-                            Text("See all →", color = BellisGold, maxLines = 1, softWrap = false)
+                            Text("See all →", color = colors.goldInk, maxLines = 1, softWrap = false)
                         }
                     }
                     if (orders.isEmpty()) {
-                        Text("Your future orders will appear here.", style = MaterialTheme.typography.bodyMedium, color = BellisTextMuted)
+                        Text("Your future orders will appear here.", style = MaterialTheme.typography.bodyMedium, color = colors.textMuted)
                     } else {
                         orders.take(3).forEachIndexed { idx, order ->
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -427,23 +531,23 @@ fun ProfileScreen(
                                         Text(
                                             text = "BT-${order.id.toString().padStart(4, '0')} · KES ${order.totalKsh}",
                                             style = MaterialTheme.typography.titleMedium,
-                                            color = BellisTextPrimary
+                                            color = colors.textPrimary
                                         )
                                         Text(
                                             text = order.itemsSummary,
                                             style = MaterialTheme.typography.bodyMedium,
-                                            color = BellisTextMuted,
+                                            color = colors.textMuted,
                                             maxLines = 1
                                         )
                                     }
                                     Surface(
                                         shape = CircleShape,
-                                        color = if (order.status == "delivered") BellisSuccess.copy(alpha = 0.16f) else BellisGold.copy(alpha = 0.16f)
+                                        color = if (order.status == "delivered") colors.successInk.copy(alpha = 0.16f) else colors.goldSoft
                                     ) {
                                         Text(
                                             text = order.status.replace('_', ' ').uppercase(),
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = if (order.status == "delivered") BellisSuccess else BellisGold,
+                                            color = if (order.status == "delivered") colors.successInk else colors.goldInk,
                                             maxLines = 1,
                                             softWrap = false,
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -463,22 +567,22 @@ fun ProfileScreen(
                                     Text(
                                         text = rewardLabel,
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (order.rewardAwarded) BellisSuccess else BellisTextMuted
+                                        color = if (order.rewardAwarded) colors.successInk else colors.textMuted
                                     )
                                     if (order.orderType == "food") {
                                         TextButton(
                                             onClick = { onReorderOrder(order) },
                                             modifier = Modifier.testTag("reorder_order_${order.id}")
                                         ) {
-                                            Icon(Icons.Filled.Replay, contentDescription = null, tint = BellisGold, modifier = Modifier.size(16.dp))
+                                            Icon(Icons.Filled.Replay, contentDescription = null, tint = colors.goldInk, modifier = Modifier.size(16.dp))
                                             Spacer(modifier = Modifier.size(4.dp))
-                                            Text("Reorder", color = BellisGold, maxLines = 1, softWrap = false)
+                                            Text("Reorder", color = colors.goldInk, maxLines = 1, softWrap = false)
                                         }
                                     }
                                 }
                             }
                             if (idx < orders.take(3).lastIndex) {
-                                HorizontalDivider(color = BellisGlassBorder)
+                                HorizontalDivider(color = colors.border)
                             }
                         }
                     }
@@ -490,7 +594,7 @@ fun ProfileScreen(
         item {
             GlassCard(
                 onClick = onReplayOnboarding,
-                borderColor = BellisGold.copy(alpha = 0.2f),
+                borderColor = colors.goldInk.copy(alpha = 0.2f),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
@@ -501,12 +605,12 @@ fun ProfileScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Icon(Icons.Filled.HelpOutline, contentDescription = null, tint = BellisGold)
+                    Icon(Icons.Filled.HelpOutline, contentDescription = null, tint = colors.goldInk)
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Replay App Tour", style = MaterialTheme.typography.titleMedium, color = BellisTextPrimary)
-                        Text("Review Order History, Referrals & Offline mode tips", style = MaterialTheme.typography.bodySmall, color = BellisTextMuted)
+                        Text("Replay App Tour", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
+                        Text("Review Order History, Referrals & Offline mode tips", style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
                     }
-                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = BellisTextMuted)
+                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = colors.textMuted)
                 }
             }
         }
@@ -516,7 +620,7 @@ fun ProfileScreen(
             item {
                 GlassCard(
                     onClick = { adminDialogOpen = true },
-                    borderColor = BellisGold.copy(alpha = 0.35f),
+                    borderColor = colors.goldInk.copy(alpha = 0.35f),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp)
@@ -531,20 +635,20 @@ fun ProfileScreen(
                             modifier = Modifier
                                 .size(42.dp)
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(BellisGold.copy(alpha = 0.14f)),
+                                .background(colors.goldSoft),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Filled.AdminPanelSettings, contentDescription = null, tint = BellisGold)
+                            Icon(Icons.Filled.AdminPanelSettings, contentDescription = null, tint = colors.goldInk)
                         }
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Admin & Operations Console", style = MaterialTheme.typography.titleMedium)
+                            Text("Admin & Operations Console", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
                             Text(
                                 text = "${AdminSecurityHelper.ADMIN_EMAIL} · ${AdminSecurityHelper.remainingExpiryLabel(adminSecurity.passwordSetAtMillis)}",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = BellisTextMuted
+                                color = colors.textMuted
                             )
                         }
-                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = BellisTextMuted)
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = colors.textMuted)
                     }
                 }
             }

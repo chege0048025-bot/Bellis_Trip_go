@@ -54,15 +54,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.local.PasswordResetRequestEntity
 import com.example.data.local.StudentAccountEntity
-import com.example.ui.theme.BellisCardElevated
 import com.example.ui.theme.BellisDarkText
-import com.example.ui.theme.BellisError
-import com.example.ui.theme.BellisGlassBorder
 import com.example.ui.theme.BellisGold
-import com.example.ui.theme.BellisSuccess
-import com.example.ui.theme.BellisTextMuted
-import com.example.ui.theme.BellisTextPrimary
-import com.example.ui.theme.BellisTextSecondary
+import com.example.ui.theme.BellisTheme
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -78,6 +72,7 @@ fun AdminPasswordResetCenter(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val colors = BellisTheme.colors
     val dateFormat = remember { SimpleDateFormat("MMM d · HH:mm", Locale.getDefault()) }
 
     var studentSearch by remember { mutableStateOf("") }
@@ -114,9 +109,9 @@ fun AdminPasswordResetCenter(
     ) {
         // Summary strip
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            ResetMetricCard("PENDING", "${pendingRequests.size}", BellisGold, Modifier.weight(1f))
-            ResetMetricCard("USERS", "${studentAccounts.size}", BellisSuccess, Modifier.weight(1f))
-            ResetMetricCard("HISTORY", "${resolvedRequests.size}", BellisTextPrimary, Modifier.weight(1f))
+            ResetMetricCard("PENDING", "${pendingRequests.size}", colors.goldInk, Modifier.weight(1f))
+            ResetMetricCard("USERS", "${studentAccounts.size}", colors.successInk, Modifier.weight(1f))
+            ResetMetricCard("HISTORY", "${resolvedRequests.size}", colors.textPrimary, Modifier.weight(1f))
         }
 
         // Prominent card whenever a temporary password was just issued
@@ -125,16 +120,16 @@ fun AdminPasswordResetCenter(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("admin_issued_temp_password_card"),
-                borderColor = BellisSuccess.copy(alpha = 0.55f),
-                containerColor = BellisCardElevated
+                borderColor = colors.successInk.copy(alpha = 0.55f),
+                containerColor = colors.surfaceElevated
             ) {
                 Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Filled.Key, contentDescription = null, tint = BellisSuccess)
+                        Icon(Icons.Filled.Key, contentDescription = null, tint = colors.successInk)
                         Text(
                             text = "TEMPORARY RESET PASSWORD READY",
                             style = MaterialTheme.typography.labelMedium,
-                            color = BellisSuccess,
+                            color = colors.successInk,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -142,25 +137,25 @@ fun AdminPasswordResetCenter(
                     Text(
                         text = "Account: $lastIssuedEmail",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = BellisTextSecondary
+                        color = colors.textSecondary
                     )
                     Surface(
                         shape = RoundedCornerShape(14.dp),
-                        color = BellisDarkText,
-                        border = BorderStroke(1.dp, BellisSuccess.copy(alpha = 0.45f)),
+                        color = colors.surface,
+                        border = BorderStroke(1.dp, colors.successInk.copy(alpha = 0.45f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
                             text = lastIssuedPassword,
                             style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                            color = BellisSuccess,
+                            color = colors.successInk,
                             modifier = Modifier.padding(14.dp)
                         )
                     }
                     Text(
                         text = "Valid for 24 hours. Share securely only with the verified student.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = BellisTextMuted
+                        color = colors.textMuted
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         OutlinedButton(
@@ -171,15 +166,15 @@ fun AdminPasswordResetCenter(
                                 statusFeedback = "Temporary password copied!"
                             },
                             shape = CircleShape,
-                            border = BorderStroke(1.dp, BellisGold),
+                            border = BorderStroke(1.dp, colors.goldInk),
                             modifier = Modifier
                                 .weight(1f)
                                 .minimumInteractiveComponentSize()
                                 .testTag("admin_copy_temp_pw_button")
                         ) {
-                            Icon(Icons.Filled.ContentCopy, contentDescription = null, tint = BellisGold, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Filled.ContentCopy, contentDescription = null, tint = colors.goldInk, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Copy Code", color = BellisGold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                            Text("Copy Code", color = colors.goldInk, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                         }
                         if (lastIssuedWhatsapp.isNotBlank()) {
                             Button(
@@ -211,19 +206,19 @@ fun AdminPasswordResetCenter(
             Text(
                 text = statusFeedback,
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (feedbackIsError) BellisError else BellisSuccess
+                color = if (feedbackIsError) colors.errorInk else colors.successInk
             )
         }
 
         // Section 1: Pending Student Password Reset Requests
         GlassCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("PENDING STUDENT RESET REQUESTS (${pendingRequests.size})", style = MaterialTheme.typography.labelMedium, color = BellisGold)
+                Text("PENDING STUDENT RESET REQUESTS (${pendingRequests.size})", style = MaterialTheme.typography.labelMedium, color = colors.goldInk)
                 if (pendingRequests.isEmpty()) {
                     Text(
                         text = "No pending password reset requests right now. Students who cannot answer their 2 security questions can submit a request here.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = BellisTextMuted
+                        color = colors.textMuted
                     )
                 } else {
                     pendingRequests.forEachIndexed { index, req ->
@@ -244,19 +239,19 @@ fun AdminPasswordResetCenter(
                                     Text(
                                         text = req.studentName.ifBlank { req.studentEmail.substringBefore('@') },
                                         style = MaterialTheme.typography.titleMedium,
-                                        color = BellisTextPrimary
+                                        color = colors.textPrimary
                                     )
                                     Text(
                                         text = "${req.studentEmail} · ${dateFormat.format(Date(req.createdAtMillis))}",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = BellisTextMuted
+                                        color = colors.textMuted
                                     )
                                 }
-                                Surface(shape = CircleShape, color = BellisGold.copy(alpha = 0.16f)) {
+                                Surface(shape = CircleShape, color = colors.goldSoft) {
                                     Text(
                                         text = "PENDING",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = BellisGold,
+                                        color = colors.goldInk,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                     )
                                 }
@@ -264,15 +259,15 @@ fun AdminPasswordResetCenter(
 
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
-                                color = BellisCardElevated,
-                                border = BorderStroke(1.dp, BellisGlassBorder),
+                                color = colors.surfaceElevated,
+                                border = BorderStroke(1.dp, colors.border),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text("STUDENT VERIFICATION NOTE", style = MaterialTheme.typography.labelSmall, color = BellisGold)
-                                    Text(req.verificationNote, style = MaterialTheme.typography.bodyMedium, color = BellisTextSecondary)
+                                    Text("STUDENT VERIFICATION NOTE", style = MaterialTheme.typography.labelSmall, color = colors.goldInk)
+                                    Text(req.verificationNote, style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
                                     if (contactPhone.isNotBlank()) {
-                                        Text("Registered WhatsApp: $contactPhone", style = MaterialTheme.typography.labelMedium, color = BellisSuccess)
+                                        Text("Registered WhatsApp: $contactPhone", style = MaterialTheme.typography.labelMedium, color = colors.successInk)
                                     }
                                 }
                             }
@@ -289,12 +284,12 @@ fun AdminPasswordResetCenter(
                                             }
                                         },
                                         shape = CircleShape,
-                                        border = BorderStroke(1.dp, BellisGlassBorder),
+                                        border = BorderStroke(1.dp, colors.border),
                                         modifier = Modifier.weight(1f).minimumInteractiveComponentSize()
                                     ) {
-                                        Icon(Icons.Filled.Call, contentDescription = null, tint = BellisGold, modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Filled.Call, contentDescription = null, tint = colors.goldInk, modifier = Modifier.size(16.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Call", color = BellisGold, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                                        Text("Call", color = colors.goldInk, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                     }
                                     OutlinedButton(
                                         onClick = {
@@ -305,12 +300,12 @@ fun AdminPasswordResetCenter(
                                             )
                                         },
                                         shape = CircleShape,
-                                        border = BorderStroke(1.dp, BellisSuccess.copy(alpha = 0.45f)),
+                                        border = BorderStroke(1.dp, colors.successInk.copy(alpha = 0.45f)),
                                         modifier = Modifier.weight(1f).minimumInteractiveComponentSize()
                                     ) {
-                                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, tint = BellisSuccess, modifier = Modifier.size(16.dp))
+                                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, tint = colors.successInk, modifier = Modifier.size(16.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("WhatsApp", color = BellisSuccess, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                                        Text("WhatsApp", color = colors.successInk, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
                             }
@@ -319,8 +314,8 @@ fun AdminPasswordResetCenter(
                             Surface(
                                 onClick = { confirmed = !confirmed },
                                 shape = RoundedCornerShape(14.dp),
-                                color = if (confirmed) BellisSuccess.copy(alpha = 0.14f) else BellisCardElevated,
-                                border = BorderStroke(1.dp, if (confirmed) BellisSuccess else BellisGlassBorder),
+                                color = if (confirmed) colors.successInk.copy(alpha = 0.14f) else colors.surfaceElevated,
+                                border = BorderStroke(1.dp, if (confirmed) colors.successInk else colors.border),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("admin_confirm_identity_req_${req.id}")
@@ -333,14 +328,14 @@ fun AdminPasswordResetCenter(
                                         checked = confirmed,
                                         onCheckedChange = { confirmed = it },
                                         colors = CheckboxDefaults.colors(
-                                            checkedColor = BellisSuccess,
+                                            checkedColor = colors.successInk,
                                             checkmarkColor = BellisDarkText
                                         )
                                     )
                                     Text(
                                         text = "I confirmed it's really this student",
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = if (confirmed) BellisSuccess else BellisTextSecondary
+                                        color = if (confirmed) colors.successInk else colors.textSecondary
                                     )
                                 }
                             }
@@ -393,18 +388,18 @@ fun AdminPasswordResetCenter(
                                 OutlinedButton(
                                     onClick = { onDismissRequest(req) },
                                     shape = CircleShape,
-                                    border = BorderStroke(1.dp, BellisError.copy(alpha = 0.5f)),
+                                    border = BorderStroke(1.dp, colors.errorInk.copy(alpha = 0.5f)),
                                     modifier = Modifier
                                         .minimumInteractiveComponentSize()
                                         .testTag("admin_dismiss_req_${req.id}")
                                 ) {
-                                    Icon(Icons.Filled.Close, contentDescription = "Dismiss request", tint = BellisError, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Filled.Close, contentDescription = "Dismiss request", tint = colors.errorInk, modifier = Modifier.size(16.dp))
                                 }
                             }
                         }
 
                         if (index < pendingRequests.lastIndex) {
-                            HorizontalDivider(color = BellisGlassBorder)
+                            HorizontalDivider(color = colors.border)
                         }
                     }
                 }
@@ -414,11 +409,11 @@ fun AdminPasswordResetCenter(
         // Section 2: Direct Student Account Lookup & Password Reset
         GlassCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("DIRECT ACCOUNT RESET (ANY STUDENT)", style = MaterialTheme.typography.labelMedium, color = BellisGold)
+                Text("DIRECT ACCOUNT RESET (ANY STUDENT)", style = MaterialTheme.typography.labelMedium, color = colors.goldInk)
                 Text(
                     text = "Confirm a student's identity directly and issue a 1-time reset password for any registered account.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = BellisTextSecondary
+                    color = colors.textSecondary
                 )
                 BellisTextField(
                     label = "Search registered students",
@@ -432,8 +427,8 @@ fun AdminPasswordResetCenter(
                 selectedDirectAccount?.let { target ->
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = BellisGold.copy(alpha = 0.1f),
-                        border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.4f)),
+                        color = colors.goldSoft,
+                        border = BorderStroke(1.dp, colors.goldInk.copy(alpha = 0.4f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -443,8 +438,8 @@ fun AdminPasswordResetCenter(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                                    Text("Resetting: ${target.name.ifBlank { target.email }}", style = MaterialTheme.typography.titleMedium, color = BellisGold)
-                                    Text("${target.email} · ${target.whatsapp.ifBlank { "No phone saved" }}", style = MaterialTheme.typography.bodySmall, color = BellisTextSecondary)
+                                    Text("Resetting: ${target.name.ifBlank { target.email }}", style = MaterialTheme.typography.titleMedium, color = colors.goldInk)
+                                    Text("${target.email} · ${target.whatsapp.ifBlank { "No phone saved" }}", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
                                 }
                                 OutlinedButton(
                                     onClick = {
@@ -454,15 +449,15 @@ fun AdminPasswordResetCenter(
                                     },
                                     modifier = Modifier.minimumInteractiveComponentSize()
                                 ) {
-                                    Text("Cancel", color = BellisTextMuted, maxLines = 1, softWrap = false)
+                                    Text("Cancel", color = colors.textMuted, maxLines = 1, softWrap = false)
                                 }
                             }
 
                             Surface(
                                 onClick = { directIdentityConfirmed = !directIdentityConfirmed },
                                 shape = RoundedCornerShape(12.dp),
-                                color = if (directIdentityConfirmed) BellisSuccess.copy(alpha = 0.16f) else BellisCardElevated,
-                                border = BorderStroke(1.dp, if (directIdentityConfirmed) BellisSuccess else BellisGlassBorder),
+                                color = if (directIdentityConfirmed) colors.successInk.copy(alpha = 0.16f) else colors.surfaceElevated,
+                                border = BorderStroke(1.dp, if (directIdentityConfirmed) colors.successInk else colors.border),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("admin_direct_confirm_identity")
@@ -471,12 +466,12 @@ fun AdminPasswordResetCenter(
                                     Checkbox(
                                         checked = directIdentityConfirmed,
                                         onCheckedChange = { directIdentityConfirmed = it },
-                                        colors = CheckboxDefaults.colors(checkedColor = BellisSuccess, checkmarkColor = BellisDarkText)
+                                        colors = CheckboxDefaults.colors(checkedColor = colors.successInk, checkmarkColor = BellisDarkText)
                                     )
                                     Text(
                                         text = "I verified this student's identity",
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = if (directIdentityConfirmed) BellisSuccess else BellisTextSecondary
+                                        color = if (directIdentityConfirmed) colors.successInk else colors.textSecondary
                                     )
                                 }
                             }
@@ -532,7 +527,7 @@ fun AdminPasswordResetCenter(
                 }
 
                 if (filteredAccounts.isEmpty()) {
-                    Text("No matching student accounts.", style = MaterialTheme.typography.bodyMedium, color = BellisTextMuted)
+                    Text("No matching student accounts.", style = MaterialTheme.typography.bodyMedium, color = colors.textMuted)
                 } else {
                     filteredAccounts.forEachIndexed { idx, acct ->
                         Row(
@@ -545,24 +540,24 @@ fun AdminPasswordResetCenter(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Icon(Icons.Filled.Person, contentDescription = null, tint = BellisGold, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Filled.Person, contentDescription = null, tint = colors.goldInk, modifier = Modifier.size(18.dp))
                                 Column {
                                     Text(
                                         text = acct.name.ifBlank { acct.email.substringBefore('@') },
                                         style = MaterialTheme.typography.titleSmall,
-                                        color = BellisTextPrimary
+                                        color = colors.textPrimary
                                     )
                                     Text(
                                         text = "${acct.email} · ${acct.campus.ifBlank { "Campus" }}",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = BellisTextMuted
+                                        color = colors.textMuted
                                     )
                                     val secInfo = if (acct.securityQuestion1.isNotBlank()) "2 Q&A set" else "No Q&A set"
                                     val resetInfo = if (acct.mustChangePassword) " · Temp reset active" else ""
                                     Text(
                                         text = "$secInfo$resetInfo",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (acct.mustChangePassword) BellisGold else BellisSuccess
+                                        color = if (acct.mustChangePassword) colors.goldInk else colors.successInk
                                     )
                                 }
                             }
@@ -573,16 +568,16 @@ fun AdminPasswordResetCenter(
                                     directCustomTempPassword = ""
                                 },
                                 shape = CircleShape,
-                                border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.45f)),
+                                border = BorderStroke(1.dp, colors.goldInk.copy(alpha = 0.45f)),
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
                                     .testTag("admin_select_student_${acct.email}")
                             ) {
-                                Text("Reset", color = BellisGold, maxLines = 1, softWrap = false)
+                                Text("Reset", color = colors.goldInk, maxLines = 1, softWrap = false)
                             }
                         }
                         if (idx < filteredAccounts.lastIndex) {
-                            HorizontalDivider(color = BellisGlassBorder)
+                            HorizontalDivider(color = colors.border)
                         }
                     }
                 }
@@ -593,7 +588,7 @@ fun AdminPasswordResetCenter(
         if (resolvedRequests.isNotEmpty()) {
             GlassCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("RECENT RECOVERY AUDIT", style = MaterialTheme.typography.labelMedium, color = BellisTextMuted)
+                    Text("RECENT RECOVERY AUDIT", style = MaterialTheme.typography.labelMedium, color = colors.textMuted)
                     resolvedRequests.forEachIndexed { idx, item ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -601,21 +596,21 @@ fun AdminPasswordResetCenter(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                                Text(item.studentEmail, style = MaterialTheme.typography.titleSmall, color = BellisTextPrimary)
+                                Text(item.studentEmail, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
                                 Text(
                                     text = item.resolutionNote.ifBlank { item.status },
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = BellisTextMuted
+                                    color = colors.textMuted
                                 )
                             }
                             Surface(
                                 shape = CircleShape,
-                                color = if (item.status == "dismissed") BellisError.copy(alpha = 0.16f) else BellisSuccess.copy(alpha = 0.16f)
+                                color = if (item.status == "dismissed") colors.errorInk.copy(alpha = 0.16f) else colors.successInk.copy(alpha = 0.16f)
                             ) {
                                 Text(
                                     text = item.status.replace('_', ' ').uppercase(),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (item.status == "dismissed") BellisError else BellisSuccess,
+                                    color = if (item.status == "dismissed") colors.errorInk else colors.successInk,
                                     maxLines = 1,
                                     softWrap = false,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -623,7 +618,7 @@ fun AdminPasswordResetCenter(
                             }
                         }
                         if (idx < resolvedRequests.lastIndex) {
-                            HorizontalDivider(color = BellisGlassBorder)
+                            HorizontalDivider(color = colors.border)
                         }
                     }
                 }
@@ -639,12 +634,13 @@ private fun ResetMetricCard(
     color: Color,
     modifier: Modifier = Modifier
 ) {
+    val colors = BellisTheme.colors
     GlassCard(modifier = modifier, cornerRadius = 18.dp) {
         Column(modifier = Modifier.padding(12.dp)) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = BellisTextMuted,
+                color = colors.textMuted,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis

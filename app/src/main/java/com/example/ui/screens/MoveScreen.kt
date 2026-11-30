@@ -48,6 +48,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.TwoWheeler
+import com.example.R
 import com.example.data.local.TripRequestEntity
 import com.example.domain.PricingEngine
 import com.example.domain.PricingMode
@@ -56,15 +64,13 @@ import com.example.ui.components.GlassCard
 import com.example.ui.components.PageHeader
 import com.example.ui.components.SavedTripRequestsSection
 import com.example.ui.components.TripSchedulerBoard
+import com.example.ui.theme.BellisBlack
 import com.example.ui.theme.BellisCard
-import com.example.ui.theme.BellisCardElevated
 import com.example.ui.theme.BellisDarkText
-import com.example.ui.theme.BellisGlassBorder
-import com.example.ui.theme.BellisGlassSurface
 import com.example.ui.theme.BellisGold
-import com.example.ui.theme.BellisTextMuted
 import com.example.ui.theme.BellisTextPrimary
 import com.example.ui.theme.BellisTextSecondary
+import com.example.ui.theme.BellisTheme
 import kotlin.math.roundToInt
 
 @Composable
@@ -96,6 +102,7 @@ fun MoveScreen(
     onSendSavedTripWhatsApp: (TripRequestEntity) -> Unit
 ) {
     var activeTab by remember { mutableIntStateOf(0) } // 0 = Schedule Trip, 1 = Saved Trips
+    val colors = BellisTheme.colors
     val draft = tripState.draft
     val animatedFee by animateIntAsState(targetValue = draft.calculatedFeeKsh, label = "animatedFee")
 
@@ -112,6 +119,73 @@ fun MoveScreen(
             )
         }
 
+        // Persuasive Errands Photography Banner
+        item {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .height(148.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .border(1.dp, BellisGold.copy(alpha = 0.35f), RoundedCornerShape(22.dp))
+                    .background(BellisCard)
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.img_delivery_scooter),
+                    contentDescription = "BellisTrips campus errand rider",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize()
+                )
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(
+                            Brush.horizontalGradient(
+                                colors = listOf(
+                                    BellisBlack.copy(alpha = 0.94f),
+                                    BellisBlack.copy(alpha = 0.72f),
+                                    BellisBlack.copy(alpha = 0.22f)
+                                )
+                            )
+                        )
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth(0.78f)
+                        .align(Alignment.CenterStart)
+                        .padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = BellisGold.copy(alpha = 0.18f),
+                        border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.5f))
+                    ) {
+                        Text(
+                            text = "EXPRESS CAMPUS DISPATCH",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = BellisGold,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+                    Text(
+                        text = "Need it moved?\nWe'll ride for it.",
+                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                        color = BellisTextPrimary
+                    )
+                    Text(
+                        text = "Hostels, Njoro Town, parcels & laundry picked up fast.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = BellisTextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+
         // Top View Switcher: New Trip vs Saved Trips
         item {
             Row(
@@ -119,14 +193,14 @@ fun MoveScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
                     .clip(CircleShape)
-                    .border(1.dp, BellisGlassBorder, CircleShape)
-                    .background(BellisGlassSurface)
+                    .border(1.dp, colors.border, CircleShape)
+                    .background(colors.surfaceElevated)
                     .padding(4.dp)
             ) {
                 listOf(
-                    0 to "Schedule Trip",
-                    1 to "Saved Trips (${tripState.totalCount})"
-                ).forEach { (tabIndex, label) ->
+                    Triple(0, "Schedule Trip", Icons.Filled.TwoWheeler),
+                    Triple(1, "Saved Trips (${tripState.totalCount})", Icons.Filled.History)
+                ).forEach { (tabIndex, label, icon) ->
                     val selected = activeTab == tabIndex
                     Surface(
                         onClick = { activeTab = tabIndex },
@@ -137,11 +211,22 @@ fun MoveScreen(
                             .minimumInteractiveComponentSize()
                             .testTag("move_tab_$tabIndex")
                     ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp)) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                tint = if (selected) BellisDarkText else colors.goldInk,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = label,
                                 style = MaterialTheme.typography.labelLarge,
-                                color = if (selected) BellisDarkText else BellisTextSecondary,
+                                color = if (selected) BellisDarkText else colors.textSecondary,
                                 maxLines = 1,
                                 softWrap = false,
                                 overflow = TextOverflow.Ellipsis
@@ -228,11 +313,12 @@ private fun SmartPricingCard(
     onUpdateDistanceKm: (Float) -> Unit,
     onToggleBulky: () -> Unit
 ) {
+    val colors = BellisTheme.colors
     GlassCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp),
-        containerColor = BellisCard,
+        containerColor = colors.surface,
         cornerRadius = 28.dp
     ) {
         Column(
@@ -246,21 +332,21 @@ private fun SmartPricingCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = BellisGold, modifier = Modifier.size(14.dp))
-                        Text("SMART PRICING ENGINE", style = MaterialTheme.typography.labelMedium, color = BellisGold)
+                        Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = colors.goldInk, modifier = Modifier.size(14.dp))
+                        Text("SMART PRICING ENGINE", style = MaterialTheme.typography.labelMedium, color = colors.goldInk)
                     }
                     Spacer(modifier = Modifier.height(6.dp))
-                    Text("Know your fee before you move.", style = MaterialTheme.typography.headlineMedium, color = BellisTextPrimary)
+                    Text("Know your fee before you move.", style = MaterialTheme.typography.headlineMedium, color = colors.textPrimary)
                 }
                 Box(
                     modifier = Modifier
                         .size(44.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .border(1.dp, BellisGold.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
-                        .background(BellisGold.copy(alpha = 0.1f)),
+                        .border(1.dp, colors.goldInk.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+                        .background(colors.goldSoft),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Filled.AltRoute, contentDescription = null, tint = BellisGold)
+                    Icon(Icons.Filled.AltRoute, contentDescription = null, tint = colors.goldInk)
                 }
             }
 
@@ -268,8 +354,8 @@ private fun SmartPricingCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(CircleShape)
-                    .border(1.dp, BellisGlassBorder, CircleShape)
-                    .background(BellisGlassSurface)
+                    .border(1.dp, colors.border, CircleShape)
+                    .background(colors.surfaceElevated)
                     .padding(4.dp)
             ) {
                 listOf(
@@ -290,7 +376,7 @@ private fun SmartPricingCard(
                             Text(
                                 text = label,
                                 style = MaterialTheme.typography.labelLarge,
-                                color = if (active) BellisDarkText else BellisTextSecondary,
+                                color = if (active) BellisDarkText else colors.textSecondary,
                                 maxLines = 1,
                                 softWrap = false,
                                 overflow = TextOverflow.Ellipsis
@@ -307,8 +393,8 @@ private fun SmartPricingCard(
                         Surface(
                             onClick = { onUpdateZoneIndex(index) },
                             shape = RoundedCornerShape(18.dp),
-                            color = if (selected) BellisGold.copy(alpha = 0.12f) else BellisCardElevated,
-                            border = BorderStroke(1.dp, if (selected) BellisGold else BellisGlassBorder),
+                            color = if (selected) colors.goldSoft else colors.surfaceElevated,
+                            border = BorderStroke(1.dp, if (selected) BellisGold else colors.border),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .minimumInteractiveComponentSize()
@@ -320,11 +406,11 @@ private fun SmartPricingCard(
                                 verticalAlignment = Alignment.Top
                             ) {
                                 Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                                    Text(zone.title, style = MaterialTheme.typography.titleMedium, color = BellisTextPrimary)
+                                    Text(zone.title, style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
                                     Spacer(modifier = Modifier.height(4.dp))
-                                    Text("${zone.places} · KSh", style = MaterialTheme.typography.bodyMedium, color = BellisTextMuted)
+                                    Text("${zone.places} · KSh", style = MaterialTheme.typography.bodyMedium, color = colors.textMuted)
                                 }
-                                Text("${zone.priceKsh}", style = MaterialTheme.typography.titleLarge, color = BellisGold, maxLines = 1, softWrap = false)
+                                Text("${zone.priceKsh}", style = MaterialTheme.typography.titleLarge, color = colors.goldInk, maxLines = 1, softWrap = false)
                             }
                         }
                     }
@@ -332,8 +418,8 @@ private fun SmartPricingCard(
             } else {
                 Surface(
                     shape = RoundedCornerShape(18.dp),
-                    color = BellisCardElevated,
-                    border = BorderStroke(1.dp, BellisGlassBorder),
+                    color = colors.surfaceElevated,
+                    border = BorderStroke(1.dp, colors.border),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -343,10 +429,10 @@ private fun SmartPricingCard(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-                                Text("Njoro Town to Main Gate", style = MaterialTheme.typography.titleMedium, color = BellisTextPrimary)
-                                Text("Base route: 150 KSh (+25 KSh/KM)", style = MaterialTheme.typography.bodyMedium, color = BellisTextMuted)
+                                Text("Njoro Town to Main Gate", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
+                                Text("Base route: 150 KSh (+25 KSh/KM)", style = MaterialTheme.typography.bodyMedium, color = colors.textMuted)
                             }
-                            Text("${((distanceKm * 2f).roundToInt() / 2f)} KM", style = MaterialTheme.typography.titleLarge, color = BellisGold, maxLines = 1, softWrap = false)
+                            Text("${((distanceKm * 2f).roundToInt() / 2f)} KM", style = MaterialTheme.typography.titleLarge, color = colors.goldInk, maxLines = 1, softWrap = false)
                         }
                         Spacer(modifier = Modifier.height(14.dp))
                         Slider(
@@ -357,7 +443,7 @@ private fun SmartPricingCard(
                             colors = SliderDefaults.colors(
                                 thumbColor = BellisGold,
                                 activeTrackColor = BellisGold,
-                                inactiveTrackColor = BellisGlassBorder
+                                inactiveTrackColor = colors.border
                             ),
                             modifier = Modifier.testTag("beyond_distance_slider")
                         )
@@ -368,8 +454,8 @@ private fun SmartPricingCard(
             Surface(
                 onClick = onToggleBulky,
                 shape = RoundedCornerShape(18.dp),
-                color = if (isBulky) BellisGold.copy(alpha = 0.1f) else BellisCardElevated,
-                border = BorderStroke(1.dp, if (isBulky) BellisGold.copy(alpha = 0.6f) else BellisGlassBorder),
+                color = if (isBulky) colors.goldSoft else colors.surfaceElevated,
+                border = BorderStroke(1.dp, if (isBulky) BellisGold.copy(alpha = 0.65f) else colors.border),
                 modifier = Modifier
                     .fillMaxWidth()
                     .minimumInteractiveComponentSize()
@@ -389,14 +475,14 @@ private fun SmartPricingCard(
                             modifier = Modifier
                                 .size(36.dp)
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(BellisGlassSurface),
+                                .background(colors.goldSoft),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Filled.ShoppingBag, contentDescription = null, tint = BellisGold, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Filled.ShoppingBag, contentDescription = null, tint = colors.goldInk, modifier = Modifier.size(18.dp))
                         }
                         Column {
-                            Text("Heavy Luggage / Extra Bulky", style = MaterialTheme.typography.titleMedium)
-                            Text("Add 50 KSh for oversized items", style = MaterialTheme.typography.bodyMedium, color = BellisTextMuted)
+                            Text("Heavy Luggage / Extra Bulky", style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
+                            Text("Add 50 KSh for oversized items", style = MaterialTheme.typography.bodyMedium, color = colors.textMuted)
                         }
                     }
                     Box(
@@ -404,7 +490,7 @@ private fun SmartPricingCard(
                             .size(26.dp)
                             .clip(CircleShape)
                             .background(if (isBulky) BellisGold else Color.Transparent)
-                            .border(1.5.dp, if (isBulky) BellisGold else BellisGlassBorder, CircleShape),
+                            .border(1.5.dp, if (isBulky) BellisGold else colors.border, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         if (isBulky) {
@@ -414,7 +500,7 @@ private fun SmartPricingCard(
                 }
             }
 
-            HorizontalDivider(color = BellisGlassBorder)
+            HorizontalDivider(color = colors.border)
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -422,12 +508,12 @@ private fun SmartPricingCard(
                 verticalAlignment = Alignment.Bottom
             ) {
                 Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                    Text("TOTAL DELIVERY FEE", style = MaterialTheme.typography.labelMedium, color = BellisTextMuted)
-                    Text("Calculated from route & priority", style = MaterialTheme.typography.bodyMedium, color = BellisTextMuted)
+                    Text("TOTAL DELIVERY FEE", style = MaterialTheme.typography.labelMedium, color = colors.textMuted)
+                    Text("Calculated from route & priority", style = MaterialTheme.typography.bodyMedium, color = colors.textMuted)
                 }
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("$animatedFee", style = MaterialTheme.typography.displayLarge, color = BellisGold, maxLines = 1, softWrap = false)
-                    Text("KSh", style = MaterialTheme.typography.labelLarge, color = BellisTextMuted, maxLines = 1, softWrap = false)
+                    Text("$animatedFee", style = MaterialTheme.typography.displayLarge, color = colors.goldInk, maxLines = 1, softWrap = false)
+                    Text("KSh", style = MaterialTheme.typography.labelLarge, color = colors.textMuted, maxLines = 1, softWrap = false)
                 }
             }
         }
@@ -436,6 +522,7 @@ private fun SmartPricingCard(
 
 @Composable
 private fun MoveInfoAccordions() {
+    val colors = BellisTheme.colors
     Column(
         modifier = Modifier.padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -459,11 +546,11 @@ private fun MoveInfoAccordions() {
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(title, style = MaterialTheme.typography.titleMedium, color = BellisTextPrimary)
+                        Text(title, style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
                         Icon(
                             imageVector = Icons.Filled.KeyboardArrowDown,
                             contentDescription = if (expanded) "Collapse" else "Expand",
-                            tint = BellisGold,
+                            tint = colors.goldInk,
                             modifier = Modifier.rotate(if (expanded) 180f else 0f)
                         )
                     }
@@ -471,7 +558,7 @@ private fun MoveInfoAccordions() {
                         Text(
                             text = body,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = BellisTextSecondary,
+                            color = colors.textSecondary,
                             modifier = Modifier.padding(top = 10.dp)
                         )
                     }

@@ -42,14 +42,9 @@ import androidx.compose.ui.unit.dp
 import com.example.data.local.AdminAuthOutcome
 import com.example.data.local.AdminSecurityEntity
 import com.example.security.AdminSecurityHelper
-import com.example.ui.theme.BellisCard
 import com.example.ui.theme.BellisDarkText
-import com.example.ui.theme.BellisError
 import com.example.ui.theme.BellisGold
-import com.example.ui.theme.BellisSuccess
-import com.example.ui.theme.BellisTextMuted
-import com.example.ui.theme.BellisTextPrimary
-import com.example.ui.theme.BellisTextSecondary
+import com.example.ui.theme.BellisTheme
 import kotlinx.coroutines.launch
 
 private enum class AdminDialogStep {
@@ -69,6 +64,7 @@ fun AdminPasswordGateDialog(
     onAuthorized: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val colors = BellisTheme.colors
     val initialStep = remember(adminSecurity.passwordHash, adminSecurity.passwordSetAtMillis) {
         when {
             adminSecurity.passwordHash.isBlank() -> AdminDialogStep.INITIAL_SETUP
@@ -106,12 +102,12 @@ fun AdminPasswordGateDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = BellisCard,
-        titleContentColor = BellisTextPrimary,
-        textContentColor = BellisTextSecondary,
+        containerColor = colors.surface,
+        titleContentColor = colors.textPrimary,
+        textContentColor = colors.textSecondary,
         title = {
             Column {
-                Text(eyebrow, style = MaterialTheme.typography.labelMedium, color = BellisGold)
+                Text(eyebrow, style = MaterialTheme.typography.labelMedium, color = colors.goldInk)
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(title, style = MaterialTheme.typography.headlineMedium)
             }
@@ -121,13 +117,13 @@ fun AdminPasswordGateDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(helper, style = MaterialTheme.typography.bodyMedium, color = BellisTextSecondary)
+                Text(helper, style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
 
                 // Quick One-Time Access Section
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = BellisGold.copy(alpha = 0.08f),
-                    border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.3f)),
+                    color = colors.goldSoft,
+                    border = BorderStroke(1.dp, colors.goldInk.copy(alpha = 0.3f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -145,7 +141,7 @@ fun AdminPasswordGateDialog(
                                 Text(
                                     text = "QUICK ONE-TIME ACCESS",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = BellisGold
+                                    color = colors.goldInk
                                 )
                                 Text(
                                     text = if (generatedOneTimeCode != null) {
@@ -154,7 +150,7 @@ fun AdminPasswordGateDialog(
                                         "Unlock once & set your own password inside"
                                     },
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = if (generatedOneTimeCode != null) BellisSuccess else BellisTextMuted
+                                    color = if (generatedOneTimeCode != null) colors.successInk else colors.textMuted
                                 )
                             }
                             if (generatedOneTimeCode == null) {
@@ -177,7 +173,7 @@ fun AdminPasswordGateDialog(
                                     },
                                     modifier = Modifier.testTag("admin_generate_otp_button")
                                 ) {
-                                    Text("Get Code", color = BellisGold)
+                                    Text("Get Code", color = colors.goldInk)
                                 }
                             } else {
                                 TextButton(
@@ -188,7 +184,7 @@ fun AdminPasswordGateDialog(
                                     },
                                     modifier = Modifier.testTag("admin_fill_otp_button")
                                 ) {
-                                    Text("Use Code", color = BellisSuccess)
+                                    Text("Use Code", color = colors.successInk)
                                 }
                             }
                         }
@@ -216,7 +212,7 @@ fun AdminPasswordGateDialog(
                                 Icon(
                                     imageVector = if (showPassword) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
                                     contentDescription = if (showPassword) "Hide password" else "Show password",
-                                    tint = BellisTextMuted
+                                    tint = colors.textMuted
                                 )
                             }
                         },
@@ -241,7 +237,7 @@ fun AdminPasswordGateDialog(
                                 Icon(
                                     imageVector = if (showPassword) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
                                     contentDescription = if (showPassword) "Hide password" else "Show password",
-                                    tint = BellisTextMuted
+                                    tint = colors.textMuted
                                 )
                             }
                         },
@@ -266,7 +262,7 @@ fun AdminPasswordGateDialog(
                     Text(
                         text = errorMessage.orEmpty(),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = BellisError,
+                        color = colors.errorInk,
                         modifier = Modifier.testTag("admin_auth_error")
                     )
                 }
@@ -334,7 +330,7 @@ fun AdminPasswordGateDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = BellisTextSecondary)
+                Text("Cancel", color = colors.textSecondary)
             }
         }
     )
@@ -346,6 +342,7 @@ fun AdminRotatePasswordDialog(
     onRotatePassword: suspend (String, String) -> AdminAuthOutcome
 ) {
     val scope = rememberCoroutineScope()
+    val colors = BellisTheme.colors
     var currentPassword by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
@@ -355,12 +352,12 @@ fun AdminRotatePasswordDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = BellisCard,
-        titleContentColor = BellisTextPrimary,
-        textContentColor = BellisTextSecondary,
+        containerColor = colors.surface,
+        titleContentColor = colors.textPrimary,
+        textContentColor = colors.textSecondary,
         title = {
             Column {
-                Text("7-DAY ADMIN SECURITY", style = MaterialTheme.typography.labelMedium, color = BellisGold)
+                Text("7-DAY ADMIN SECURITY", style = MaterialTheme.typography.labelMedium, color = colors.goldInk)
                 Spacer(modifier = Modifier.height(4.dp))
                 Text("Rotate Admin Password", style = MaterialTheme.typography.headlineMedium)
             }
@@ -373,7 +370,7 @@ fun AdminRotatePasswordDialog(
                 Text(
                     text = "Only ${AdminSecurityHelper.ADMIN_EMAIL} can update the admin password. New passwords remain active for 7 days.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = BellisTextSecondary
+                    color = colors.textSecondary
                 )
                 BellisTextField(
                     label = "Current password",
@@ -400,10 +397,10 @@ fun AdminRotatePasswordDialog(
                     testTag = "rotate_confirm_password"
                 )
                 if (!errorMessage.isNullOrBlank()) {
-                    Text(errorMessage.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = BellisError)
+                    Text(errorMessage.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = colors.errorInk)
                 }
                 if (!successMessage.isNullOrBlank()) {
-                    Text(successMessage.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = BellisSuccess)
+                    Text(successMessage.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = colors.successInk)
                 }
             }
         },
@@ -438,7 +435,7 @@ fun AdminRotatePasswordDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Close", color = BellisTextSecondary)
+                Text("Close", color = colors.textSecondary)
             }
         }
     )

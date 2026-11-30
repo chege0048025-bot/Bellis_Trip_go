@@ -43,24 +43,26 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.example.R
 import com.example.ui.components.BellisTextField
 import com.example.ui.components.GlassCard
 import com.example.ui.components.PageHeader
 import com.example.ui.theme.BellisBlack
-import com.example.ui.theme.BellisCard
 import com.example.ui.theme.BellisDarkText
-import com.example.ui.theme.BellisGlassBorder
 import com.example.ui.theme.BellisGold
-import com.example.ui.theme.BellisSuccess
-import com.example.ui.theme.BellisTextMuted
 import com.example.ui.theme.BellisTextPrimary
 import com.example.ui.theme.BellisTextSecondary
+import com.example.ui.theme.BellisTheme
 
 @Composable
 fun MarketScreen(
     onBack: () -> Unit,
     onSubmitScoutRequest: (shop: String, itemRequest: String, budgetKsh: Int, notes: String) -> Unit
 ) {
+    val colors = BellisTheme.colors
     var shop by remember { mutableStateOf("") }
     var request by remember { mutableStateOf("") }
     var budget by remember { mutableStateOf("500") }
@@ -86,26 +88,41 @@ fun MarketScreen(
             )
         }
 
-        // Hero Banner
+        // Hero Banner with Campus Market Photography
         item {
             GlassCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp),
-                borderColor = BellisGold.copy(alpha = 0.25f),
-                containerColor = Color.Transparent
+                borderColor = BellisGold.copy(alpha = 0.3f),
+                containerColor = BellisBlack
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            Brush.linearGradient(
-                                listOf(Color(0xFF261F09), BellisCard, BellisBlack)
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    Image(
+                        painter = painterResource(id = R.drawable.img_campus_mess),
+                        contentDescription = "Campus market and nearby kitchens",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.matchParentSize()
+                    )
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(
+                                        BellisBlack.copy(alpha = 0.94f),
+                                        BellisBlack.copy(alpha = 0.82f),
+                                        BellisBlack.copy(alpha = 0.45f)
+                                    )
+                                )
                             )
-                        )
-                        .padding(22.dp)
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(22.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -167,24 +184,24 @@ fun MarketScreen(
                                 modifier = Modifier
                                     .size(38.dp)
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(BellisGold.copy(alpha = 0.14f)),
+                                    .background(colors.goldSoft),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.Search,
                                     contentDescription = null,
-                                    tint = BellisGold,
+                                    tint = colors.goldInk,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(title, style = MaterialTheme.typography.titleMedium, color = BellisTextPrimary)
-                                Text(detail, style = MaterialTheme.typography.bodyMedium, color = BellisTextMuted)
+                                Text(title, style = MaterialTheme.typography.titleMedium, color = colors.textPrimary)
+                                Text(detail, style = MaterialTheme.typography.bodyMedium, color = colors.textMuted)
                             }
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                 contentDescription = null,
-                                tint = BellisTextMuted
+                                tint = colors.textMuted
                             )
                         }
                     }
@@ -204,8 +221,8 @@ fun MarketScreen(
                     modifier = Modifier.padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Text("BUILD A SCOUT REQUEST", style = MaterialTheme.typography.labelMedium, color = BellisGold)
-                    Text("Give your runner the coordinates.", style = MaterialTheme.typography.headlineMedium)
+                    Text("BUILD A SCOUT REQUEST", style = MaterialTheme.typography.labelMedium, color = colors.goldInk)
+                    Text("Give your runner the coordinates.", style = MaterialTheme.typography.headlineMedium, color = colors.textPrimary)
 
                     BellisTextField(
                         label = "Shop or hotel",
@@ -244,7 +261,7 @@ fun MarketScreen(
                     Text(
                         text = "You only pay the confirmed item cost plus the normal delivery fee.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = BellisTextMuted
+                        color = colors.textMuted
                     )
 
                     Button(
@@ -283,14 +300,14 @@ fun MarketScreen(
                     if (savedConfirmation) {
                         Surface(
                             shape = RoundedCornerShape(16.dp),
-                            color = BellisSuccess.copy(alpha = 0.1f),
-                            border = BorderStroke(1.dp, BellisSuccess.copy(alpha = 0.35f)),
+                            color = colors.successInk.copy(alpha = 0.12f),
+                            border = BorderStroke(1.dp, colors.successInk.copy(alpha = 0.35f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
                                 text = "Request added to your trip bag. We will confirm the shop and price before dispatch.",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = BellisSuccess,
+                                color = colors.successInk,
                                 modifier = Modifier.padding(14.dp)
                             )
                         }

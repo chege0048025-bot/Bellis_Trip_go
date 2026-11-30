@@ -51,17 +51,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.local.HotelWithMenuItems
 import com.example.data.local.MenuItemEntity
-import com.example.ui.theme.BellisCard
-import com.example.ui.theme.BellisCardElevated
 import com.example.ui.theme.BellisDarkText
-import com.example.ui.theme.BellisError
-import com.example.ui.theme.BellisGlassBorder
-import com.example.ui.theme.BellisGlassSurface
 import com.example.ui.theme.BellisGold
-import com.example.ui.theme.BellisSuccess
-import com.example.ui.theme.BellisTextMuted
-import com.example.ui.theme.BellisTextPrimary
-import com.example.ui.theme.BellisTextSecondary
+import com.example.ui.theme.BellisTheme
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -70,6 +62,7 @@ fun AdminAddHotelCard(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val colors = BellisTheme.colors
     var name by remember { mutableStateOf("") }
     var area by remember { mutableStateOf("Egerton Gate") }
     var deliveryTime by remember { mutableStateOf("20-30 min") }
@@ -93,8 +86,8 @@ fun AdminAddHotelCard(
 
     GlassCard(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("PARTNER EXPANSION", style = MaterialTheme.typography.labelMedium, color = BellisGold)
-            Text("Add a new Njoro hotel", style = MaterialTheme.typography.headlineMedium)
+            Text("PARTNER EXPANSION", style = MaterialTheme.typography.labelMedium, color = colors.goldInk)
+            Text("Add a new Njoro hotel", style = MaterialTheme.typography.headlineMedium, color = colors.textPrimary)
 
             BellisTextField(
                 label = "Hotel Name",
@@ -118,21 +111,21 @@ fun AdminAddHotelCard(
                 testTag = "admin_new_hotel_eta"
             )
 
-            Text("Category", style = MaterialTheme.typography.labelLarge, color = BellisTextSecondary)
+            Text("Category", style = MaterialTheme.typography.labelLarge, color = colors.textSecondary)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Featured Spots", "Grill & Chips", "Traditional", "Fast Food & Snacks").forEach { cat ->
                     val selected = category == cat
                     Surface(
                         onClick = { category = cat },
                         shape = CircleShape,
-                        color = if (selected) BellisGold else BellisGlassSurface,
-                        border = BorderStroke(1.dp, if (selected) BellisGold else BellisGlassBorder),
+                        color = if (selected) BellisGold else colors.surfaceElevated,
+                        border = BorderStroke(1.dp, if (selected) BellisGold else colors.border),
                         modifier = Modifier.minimumInteractiveComponentSize()
                     ) {
                         Text(
                             text = cat,
                             style = MaterialTheme.typography.labelLarge,
-                            color = if (selected) BellisDarkText else BellisTextSecondary,
+                            color = if (selected) BellisDarkText else colors.textSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
@@ -147,8 +140,8 @@ fun AdminAddHotelCard(
                     Surface(
                         onClick = { priceRange = tier },
                         shape = CircleShape,
-                        color = if (selected) BellisGold else BellisGlassSurface,
-                        border = BorderStroke(1.dp, if (selected) BellisGold else BellisGlassBorder),
+                        color = if (selected) BellisGold else colors.surfaceElevated,
+                        border = BorderStroke(1.dp, if (selected) BellisGold else colors.border),
                         modifier = Modifier
                             .weight(1f)
                             .minimumInteractiveComponentSize()
@@ -156,7 +149,7 @@ fun AdminAddHotelCard(
                         Text(
                             text = if (tier == "$") "Budget ($)" else "Standard ($$)",
                             style = MaterialTheme.typography.labelLarge,
-                            color = if (selected) BellisDarkText else BellisTextSecondary,
+                            color = if (selected) BellisDarkText else colors.textSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
@@ -170,8 +163,8 @@ fun AdminAddHotelCard(
                     launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 },
                 shape = RoundedCornerShape(14.dp),
-                color = BellisCardElevated,
-                border = BorderStroke(1.dp, BellisGlassBorder),
+                color = colors.surfaceElevated,
+                border = BorderStroke(1.dp, colors.border),
                 modifier = Modifier
                     .fillMaxWidth()
                     .minimumInteractiveComponentSize()
@@ -181,11 +174,11 @@ fun AdminAddHotelCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(Icons.Filled.AddPhotoAlternate, contentDescription = null, tint = BellisGold)
+                    Icon(Icons.Filled.AddPhotoAlternate, contentDescription = null, tint = colors.goldInk)
                     Text(
                         text = if (photoUri != null) "Cover photo selected (tap to change)" else "Choose hotel cover photo",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = BellisTextSecondary
+                        color = colors.textSecondary
                     )
                 }
             }
@@ -222,10 +215,11 @@ fun AdminHotelsModerationCard(
     onToggleHotelBan: (Long, String, Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = BellisTheme.colors
     GlassCard(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("HOTELS & MODERATION", style = MaterialTheme.typography.labelMedium, color = BellisGold)
-            Text("Filter menus or ban/restore kitchens", style = MaterialTheme.typography.titleLarge)
+            Text("HOTELS & MODERATION", style = MaterialTheme.typography.labelMedium, color = colors.goldInk)
+            Text("Filter menus or ban/restore kitchens", style = MaterialTheme.typography.titleLarge, color = colors.textPrimary)
 
             hotels.forEachIndexed { index, entry ->
                 val hotel = entry.hotel
@@ -238,8 +232,8 @@ fun AdminHotelsModerationCard(
                     Surface(
                         onClick = { onSelectHotelFilter(if (selected) "" else hotel.name) },
                         shape = RoundedCornerShape(14.dp),
-                        color = if (selected) BellisGold.copy(alpha = 0.14f) else BellisGlassSurface,
-                        border = BorderStroke(1.dp, if (selected) BellisGold else BellisGlassBorder),
+                        color = if (selected) colors.goldSoft else colors.surfaceElevated,
+                        border = BorderStroke(1.dp, if (selected) BellisGold else colors.border),
                         modifier = Modifier
                             .weight(1f)
                             .padding(end = 8.dp)
@@ -253,17 +247,17 @@ fun AdminHotelsModerationCard(
                                 Text(
                                     text = hotel.name,
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = if (hotel.isBanned) BellisError else BellisTextPrimary,
+                                    color = if (hotel.isBanned) colors.errorInk else colors.textPrimary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f, fill = false)
                                 )
                                 if (hotel.isBanned) {
-                                    Surface(shape = CircleShape, color = BellisError.copy(alpha = 0.18f)) {
+                                    Surface(shape = CircleShape, color = colors.errorInk.copy(alpha = 0.18f)) {
                                         Text(
                                             text = "BANNED",
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = BellisError,
+                                            color = colors.errorInk,
                                             maxLines = 1,
                                             softWrap = false,
                                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -274,7 +268,7 @@ fun AdminHotelsModerationCard(
                             Text(
                                 text = "${entry.items.size} items · ${hotel.area}",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = BellisTextMuted,
+                                color = colors.textMuted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -284,7 +278,7 @@ fun AdminHotelsModerationCard(
                     OutlinedButton(
                         onClick = { onToggleHotelBan(hotel.id, hotel.name, hotel.isBanned) },
                         shape = CircleShape,
-                        border = BorderStroke(1.dp, if (hotel.isBanned) BellisSuccess else BellisError),
+                        border = BorderStroke(1.dp, if (hotel.isBanned) colors.successInk else colors.errorInk),
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
                             .testTag("admin_ban_hotel_${hotel.id}")
@@ -292,13 +286,13 @@ fun AdminHotelsModerationCard(
                         Icon(
                             imageVector = if (hotel.isBanned) Icons.Filled.CheckCircle else Icons.Filled.Block,
                             contentDescription = if (hotel.isBanned) "Unban ${hotel.name}" else "Ban ${hotel.name}",
-                            tint = if (hotel.isBanned) BellisSuccess else BellisError,
+                            tint = if (hotel.isBanned) colors.successInk else colors.errorInk,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = if (hotel.isBanned) "Restore" else "Ban",
-                            color = if (hotel.isBanned) BellisSuccess else BellisError,
+                            color = if (hotel.isBanned) colors.successInk else colors.errorInk,
                             style = MaterialTheme.typography.labelLarge,
                             maxLines = 1,
                             softWrap = false
@@ -306,7 +300,7 @@ fun AdminHotelsModerationCard(
                     }
                 }
                 if (index < hotels.lastIndex) {
-                    HorizontalDivider(color = BellisGlassBorder)
+                    HorizontalDivider(color = colors.border)
                 }
             }
         }
@@ -319,15 +313,16 @@ fun AdminQuickPriceDialog(
     onDismiss: () -> Unit,
     onConfirmPrice: (Long, String, Int) -> Unit
 ) {
+    val colors = BellisTheme.colors
     var priceText by remember(menuItem.id) { mutableStateOf(menuItem.priceKsh.toString()) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = BellisCard,
-        titleContentColor = BellisTextPrimary,
-        textContentColor = BellisTextSecondary,
+        containerColor = colors.surface,
+        titleContentColor = colors.textPrimary,
+        textContentColor = colors.textSecondary,
         title = {
             Column {
-                Text("MODIFY PRICE", style = MaterialTheme.typography.labelMedium, color = BellisGold)
+                Text("MODIFY PRICE", style = MaterialTheme.typography.labelMedium, color = colors.goldInk)
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(menuItem.name, style = MaterialTheme.typography.headlineMedium)
             }
@@ -337,7 +332,7 @@ fun AdminQuickPriceDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text("${menuItem.hotelName} · Current price KES ${menuItem.priceKsh}", color = BellisTextMuted)
+                Text("${menuItem.hotelName} · Current price KES ${menuItem.priceKsh}", color = colors.textMuted)
                 BellisTextField(
                     label = "New Price (KSh)",
                     value = priceText,
@@ -365,7 +360,7 @@ fun AdminQuickPriceDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = BellisTextSecondary)
+                Text("Cancel", color = colors.textSecondary)
             }
         }
     )

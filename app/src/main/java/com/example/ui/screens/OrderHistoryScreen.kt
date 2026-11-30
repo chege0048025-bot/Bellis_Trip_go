@@ -19,10 +19,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Store
 import androidx.compose.material3.Button
@@ -54,15 +57,9 @@ import com.example.ui.components.GlassCard
 import com.example.ui.components.OfflineCacheStatusBanner
 import com.example.ui.components.OrderHistorySkeletonList
 import com.example.ui.components.PageHeader
-import com.example.ui.theme.BellisCard
 import com.example.ui.theme.BellisDarkText
-import com.example.ui.theme.BellisError
-import com.example.ui.theme.BellisGlassBorder
 import com.example.ui.theme.BellisGold
-import com.example.ui.theme.BellisSuccess
-import com.example.ui.theme.BellisTextMuted
-import com.example.ui.theme.BellisTextPrimary
-import com.example.ui.theme.BellisTextSecondary
+import com.example.ui.theme.BellisTheme
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -80,6 +77,7 @@ fun OrderHistoryScreen(
     onConfirmDelivered: (Long) -> Unit,
     onReorderOrder: (OrderEntity) -> Unit
 ) {
+    val colors = BellisTheme.colors
     var statusFilter by remember { mutableStateOf("All") }
     val dateFormat = remember { SimpleDateFormat("MMM d, yyyy · HH:mm", Locale.getDefault()) }
 
@@ -121,6 +119,7 @@ fun OrderHistoryScreen(
                 cacheMetadata = cacheMetadata,
                 mode = "orders",
                 onRefreshCache = onRefreshCache,
+                lightSurface = !colors.isDark,
                 modifier = Modifier.padding(horizontal = 20.dp)
             )
         }
@@ -131,7 +130,7 @@ fun OrderHistoryScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp),
-                    borderColor = BellisGold.copy(alpha = 0.3f)
+                    borderColor = colors.goldInk.copy(alpha = 0.3f)
                 ) {
                     Column(
                         modifier = Modifier.padding(24.dp),
@@ -141,19 +140,19 @@ fun OrderHistoryScreen(
                         Icon(
                             imageVector = Icons.Filled.Lock,
                             contentDescription = "Account required",
-                            tint = BellisGold,
+                            tint = colors.goldInk,
                             modifier = Modifier.size(36.dp)
                         )
                         Text(
                             text = "Sign in to view your Order History",
                             style = MaterialTheme.typography.headlineMedium,
-                            color = BellisTextPrimary,
+                            color = colors.textPrimary,
                             textAlign = TextAlign.Center
                         )
                         Text(
                             text = "Track past hotel deliveries, dates, statuses, and +5 Bellis Points earned per completed trip.",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = BellisTextSecondary,
+                            color = colors.textSecondary,
                             textAlign = TextAlign.Center
                         )
                         Button(
@@ -181,37 +180,55 @@ fun OrderHistoryScreen(
                     .padding(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                HistoryStatCard("TRIPS", "${accountOrders.size}", BellisTextPrimary, Modifier.weight(1f))
-                HistoryStatCard("DELIVERED", "$deliveredCount", BellisSuccess, Modifier.weight(1f))
-                HistoryStatCard("PTS EARNED", "+$pointsEarnedTotal", BellisGold, Modifier.weight(1f))
+                HistoryStatCard("TRIPS", "${accountOrders.size}", colors.textPrimary, Modifier.weight(1f))
+                HistoryStatCard("DELIVERED", "$deliveredCount", colors.successInk, Modifier.weight(1f))
+                HistoryStatCard("PTS EARNED", "+$pointsEarnedTotal", colors.goldInk, Modifier.weight(1f))
             }
         }
 
-        // Filter Chips
+        // Filter Chips with Classic Gold Vector Symbols
         item {
             LazyRow(
                 contentPadding = PaddingValues(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(listOf("All", "Delivered", "Active", "Cancelled")) { filter ->
+                items(
+                    listOf(
+                        "All" to Icons.Filled.ReceiptLong,
+                        "Delivered" to Icons.Filled.CheckCircle,
+                        "Active" to Icons.Filled.LocalShipping,
+                        "Cancelled" to Icons.Filled.Cancel
+                    )
+                ) { (filter, icon) ->
                     val active = statusFilter == filter
                     Surface(
                         onClick = { statusFilter = filter },
                         shape = CircleShape,
-                        color = if (active) BellisGold else BellisCard,
-                        border = BorderStroke(1.dp, if (active) BellisGold else BellisGlassBorder),
+                        color = if (active) BellisGold else colors.surface,
+                        border = BorderStroke(1.dp, if (active) BellisGold else colors.border),
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
                             .testTag("history_filter_$filter")
                     ) {
-                        Text(
-                            text = filter,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = if (active) BellisDarkText else BellisTextSecondary,
-                            maxLines = 1,
-                            softWrap = false,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                tint = if (active) BellisDarkText else colors.goldInk,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = filter,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (active) BellisDarkText else colors.textSecondary,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
                     }
                 }
             }
@@ -231,6 +248,7 @@ fun OrderHistoryScreen(
                     } else {
                         "Switch filters above to see other deliveries."
                     },
+                    lightSurface = !colors.isDark,
                     modifier = Modifier.padding(horizontal = 20.dp)
                 )
             }
@@ -256,13 +274,14 @@ private fun OrderHistoryItemCard(
     onReorderOrder: (OrderEntity) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = BellisTheme.colors
     val hotelTitle = order.hotelName.ifBlank {
         if (order.orderType == "request") "Campus Errand / Scout" else "Njoro Partner Kitchen"
     }
     val statusColor = when (order.status) {
-        "delivered" -> BellisSuccess
-        "cancelled" -> BellisError
-        else -> BellisGold
+        "delivered" -> colors.successInk
+        "cancelled" -> colors.errorInk
+        else -> colors.goldInk
     }
     val isInProgress = order.status !in listOf("delivered", "cancelled")
 
@@ -286,13 +305,13 @@ private fun OrderHistoryItemCard(
                     Icon(
                         imageVector = Icons.Filled.Store,
                         contentDescription = "Hotel name",
-                        tint = BellisGold,
+                        tint = colors.goldInk,
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
                         text = hotelTitle,
                         style = MaterialTheme.typography.titleMedium,
-                        color = BellisTextPrimary,
+                        color = colors.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -320,20 +339,20 @@ private fun OrderHistoryItemCard(
                 Icon(
                     imageVector = Icons.Filled.CalendarToday,
                     contentDescription = "Delivery date",
-                    tint = BellisTextMuted,
+                    tint = colors.textMuted,
                     modifier = Modifier.size(14.dp)
                 )
                 Text(
                     text = "$formattedDate · BT-${order.id.toString().padStart(4, '0')}",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = BellisTextMuted
+                    color = colors.textMuted
                 )
             }
 
             Text(
                 text = order.itemsSummary,
                 style = MaterialTheme.typography.bodyLarge,
-                color = BellisTextSecondary
+                color = colors.textSecondary
             )
 
             Row(
@@ -343,17 +362,17 @@ private fun OrderHistoryItemCard(
                 Icon(
                     imageVector = Icons.Filled.LocationOn,
                     contentDescription = "Drop-off location",
-                    tint = BellisTextMuted,
+                    tint = colors.textMuted,
                     modifier = Modifier.size(14.dp)
                 )
                 Text(
                     text = "${order.deliveryLocation} · ${order.paymentMethod}",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = BellisTextMuted
+                    color = colors.textMuted
                 )
             }
 
-            HorizontalDivider(color = BellisGlassBorder)
+            HorizontalDivider(color = colors.border)
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -364,7 +383,7 @@ private fun OrderHistoryItemCard(
                     Text(
                         text = "KES ${order.totalKsh}",
                         style = MaterialTheme.typography.titleLarge,
-                        color = BellisGold,
+                        color = colors.goldInk,
                         maxLines = 1,
                         softWrap = false
                     )
@@ -376,7 +395,7 @@ private fun OrderHistoryItemCard(
                     Text(
                         text = rewardStatus,
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (order.rewardAwarded) BellisSuccess else BellisTextMuted,
+                        color = if (order.rewardAwarded) colors.successInk else colors.textMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -400,14 +419,14 @@ private fun OrderHistoryItemCard(
                         OutlinedButton(
                             onClick = { onReorderOrder(order) },
                             shape = CircleShape,
-                            border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.45f)),
+                            border = BorderStroke(1.dp, colors.goldInk.copy(alpha = 0.45f)),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .testTag("history_reorder_${order.id}")
                         ) {
-                            Icon(Icons.Filled.Replay, contentDescription = null, tint = BellisGold, modifier = Modifier.size(15.dp))
+                            Icon(Icons.Filled.Replay, contentDescription = null, tint = colors.goldInk, modifier = Modifier.size(15.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Reorder", color = BellisGold, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
+                            Text("Reorder", color = colors.goldInk, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -423,12 +442,13 @@ private fun HistoryStatCard(
     color: Color,
     modifier: Modifier = Modifier
 ) {
+    val colors = BellisTheme.colors
     GlassCard(modifier = modifier, cornerRadius = 18.dp) {
         Column(modifier = Modifier.padding(12.dp)) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = BellisTextMuted,
+                color = colors.textMuted,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis

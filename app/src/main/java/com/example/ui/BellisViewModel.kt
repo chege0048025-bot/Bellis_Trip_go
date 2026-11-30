@@ -1,6 +1,7 @@
 package com.example.ui
 
 import android.app.Application
+import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.local.AdminAuthOutcome
@@ -21,6 +22,7 @@ import com.example.domain.PaymentMethod
 import com.example.domain.PricingEngine
 import com.example.notifications.BellisNotificationManager
 import com.example.security.AdminSecurityHelper
+import com.example.ui.theme.BellisThemeMode
 import kotlin.random.Random
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -49,6 +51,12 @@ data class CartPricingState(
 
 class BellisViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = BellisRepository(BellisDatabase.getInstance(application).bellisDao())
+    private val prefs = application.getSharedPreferences("bellis_prefs", Context.MODE_PRIVATE)
+
+    private val _themeMode = MutableStateFlow(
+        BellisThemeMode.fromStorage(prefs.getString("bellis_theme_mode", BellisThemeMode.SYSTEM.storageValue))
+    )
+    val themeMode: StateFlow<BellisThemeMode> = _themeMode.asStateFlow()
 
     private val _splashVisible = MutableStateFlow(true)
     val splashVisible: StateFlow<Boolean> = _splashVisible.asStateFlow()
@@ -75,6 +83,12 @@ class BellisViewModel(application: Application) : AndroidViewModel(application) 
 
     private val _toastMessages = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val toastMessages = _toastMessages.asSharedFlow()
+
+    private val _foodSearchQuery = MutableStateFlow("")
+    val foodSearchQuery: StateFlow<String> = _foodSearchQuery.asStateFlow()
+
+    private val _foodSelectedCategory = MutableStateFlow("All")
+    val foodSelectedCategory: StateFlow<String> = _foodSelectedCategory.asStateFlow()
 
     val isOnline: StateFlow<Boolean> = NetworkConnectivityObserver.observeIsOnline(application)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
@@ -219,6 +233,21 @@ class BellisViewModel(application: Application) : AndroidViewModel(application) 
         _splashVisible.value = false
     }
 
+    fun setThemeMode(mode: BellisThemeMode) {
+        _themeMode.value = mode
+        prefs.edit().putString("bellis_theme_mode", mode.storageValue).apply()
+        val label = when (mode) {
+            BellisThemeMode.SYSTEM -> "Following system appearance"
+            BellisThemeMode.LIGHT -> "Switched to Light Mode"
+            BellisThemeMode.DARK -> "Switched to Dark Mode"
+        }
+        _toastMessages.tryEmit(label)
+    }
+
+    fun toggleLightDark(isCurrentlyDark: Boolean) {
+        setThemeMode(if (isCurrentlyDark) BellisThemeMode.LIGHT else BellisThemeMode.DARK)
+    }
+
     fun completeOnboarding() {
         viewModelScope.launch {
             repository.setOnboardingCompleted(true)
@@ -233,6 +262,19 @@ class BellisViewModel(application: Application) : AndroidViewModel(application) 
 
     fun dismissWelcomeBanner() {
         _welcomeBannerVisible.value = false
+    }
+
+    fun updateFoodSearchQuery(query: String) {
+        _foodSearchQuery.value = query
+    }
+
+    fun updateFoodSelectedCategory(category: String) {
+        _foodSelectedCategory.value = category
+    }
+
+    fun prepareFoodDirectoryFilter(query: String = "", category: String = "All") {
+        _foodSearchQuery.value = query
+        _foodSelectedCategory.value = category
     }
 
     fun addToCart(item: CartItem) {

@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -57,6 +58,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -107,26 +109,39 @@ import com.example.ui.screens.MarketScreen
 import com.example.ui.screens.MoveScreen
 import com.example.ui.screens.OrderHistoryScreen
 import com.example.ui.screens.ProfileScreen
-import com.example.ui.theme.BellisBlack
-import com.example.ui.theme.BellisCardElevated
 import com.example.ui.theme.BellisDarkText
-import com.example.ui.theme.BellisGlassBorder
-import com.example.ui.theme.BellisGlassSurface
 import com.example.ui.theme.BellisGold
-import com.example.ui.theme.BellisTextMuted
-import com.example.ui.theme.BellisTextPrimary
+import com.example.ui.theme.BellisTheme
+import com.example.ui.theme.BellisThemeMode
 import com.example.ui.theme.BellisTripsTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
-        )
+        enableEdgeToEdge()
         setContent {
-            BellisTripsTheme {
-                BellisTripsAppRoot()
+            val appViewModel: BellisViewModel = viewModel()
+            val tripViewModel: TripViewModel = viewModel()
+            val themeMode by appViewModel.themeMode.collectAsStateWithLifecycle()
+            val isDarkTheme = when (themeMode) {
+                BellisThemeMode.SYSTEM -> isSystemInDarkTheme()
+                BellisThemeMode.LIGHT -> false
+                BellisThemeMode.DARK -> true
+            }
+            DisposableEffect(isDarkTheme) {
+                val style = if (isDarkTheme) {
+                    SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                }
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+                onDispose {}
+            }
+            BellisTripsTheme(themeMode = themeMode) {
+                BellisTripsAppRoot(
+                    viewModel = appViewModel,
+                    tripViewModel = tripViewModel
+                )
             }
         }
     }
@@ -170,6 +185,8 @@ fun BellisTripsAppRoot(
     val isCatalogLoading by viewModel.isCatalogLoading.collectAsStateWithLifecycle()
     val isOrdersLoading by viewModel.isOrdersLoading.collectAsStateWithLifecycle()
     val welcomeVisible by viewModel.welcomeBannerVisible.collectAsStateWithLifecycle()
+    val foodSearchQuery by viewModel.foodSearchQuery.collectAsStateWithLifecycle()
+    val foodSelectedCategory by viewModel.foodSelectedCategory.collectAsStateWithLifecycle()
     val tripState by tripViewModel.uiState.collectAsStateWithLifecycle()
     val currentUserOrders = remember(orders, profile.isSignedIn, profile.email) {
         if (profile.isSignedIn && profile.email.isNotBlank()) {
@@ -207,6 +224,8 @@ fun BellisTripsAppRoot(
         )
     }
 
+    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val colors = BellisTheme.colors
     val isTopBarHidden = currentDestination?.hasRoute<AdminRoute>() == true ||
         currentDestination?.hasRoute<AuthRoute>() == true ||
         currentDestination?.hasRoute<OrderHistoryRoute>() == true
@@ -225,18 +244,20 @@ fun BellisTripsAppRoot(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(BellisBlack)
+            .background(colors.canvas)
             .drawBehind {
-                drawRect(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            BellisGold.copy(alpha = 0.08f),
-                            Color.Transparent
-                        ),
-                        center = Offset(size.width * 0.5f, 0f),
-                        radius = size.width * 0.95f
+                if (colors.isDark) {
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                BellisGold.copy(alpha = 0.08f),
+                                Color.Transparent
+                            ),
+                            center = Offset(size.width * 0.5f, 0f),
+                            radius = size.width * 0.95f
+                        )
                     )
-                )
+                }
             }
     ) {
         val useRail = maxWidth >= 600.dp
@@ -247,23 +268,27 @@ fun BellisTripsAppRoot(
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             bottomBar = {
                 if (!useRail && !isTopBarHidden) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(colors.canvas)
+                    ) {
                         if (cartPricing.count > 0 && !isCartRoute) {
                             FloatingCartBar(
                                 count = cartPricing.count,
                                 totalKsh = cartPricing.grandTotalKsh,
                                 onClick = { navigateTopLevel(CartRoute) },
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                             )
                         }
                         Surface(
-                            color = BellisGlassSurface.copy(alpha = 0.96f),
-                            border = BorderStroke(1.dp, BellisGlassBorder),
+                            color = colors.navBarBg,
+                            border = BorderStroke(1.dp, colors.navBarBorder),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             NavigationBar(
                                 containerColor = Color.Transparent,
-                                contentColor = BellisTextPrimary,
+                                contentColor = colors.textPrimary,
                                 modifier = Modifier.navigationBarsPadding()
                             ) {
                                 navItems.forEach { item ->
@@ -285,7 +310,7 @@ fun BellisTripsAppRoot(
                                             if (item.route == CartRoute && cartPricing.count > 0) {
                                                 BadgedBox(
                                                     badge = {
-                                                        Badge(containerColor = BellisGold, contentColor = BellisDarkText) {
+                                                        Badge(containerColor = Color(0xFFEF4444), contentColor = Color.White) {
                                                             Text("${cartPricing.count}", maxLines = 1, softWrap = false)
                                                         }
                                                     }
@@ -312,11 +337,11 @@ fun BellisTripsAppRoot(
                                             )
                                         },
                                         colors = NavigationBarItemDefaults.colors(
-                                            selectedIconColor = BellisDarkText,
-                                            selectedTextColor = BellisGold,
-                                            indicatorColor = BellisGold,
-                                            unselectedIconColor = BellisTextMuted,
-                                            unselectedTextColor = BellisTextMuted
+                                            selectedIconColor = colors.goldInk,
+                                            selectedTextColor = colors.goldInk,
+                                            indicatorColor = colors.goldSoft,
+                                            unselectedIconColor = colors.textMuted,
+                                            unselectedTextColor = colors.textMuted
                                         ),
                                         modifier = Modifier.testTag(item.tag)
                                     )
@@ -334,8 +359,8 @@ fun BellisTripsAppRoot(
             ) {
                 if (useRail && !isTopBarHidden) {
                     NavigationRail(
-                        containerColor = BellisGlassSurface,
-                        contentColor = BellisTextPrimary,
+                        containerColor = colors.navBarBg,
+                        contentColor = colors.textPrimary,
                         modifier = Modifier.fillMaxHeight()
                     ) {
                         Column(
@@ -365,7 +390,7 @@ fun BellisTripsAppRoot(
                                         if (item.route == CartRoute && cartPricing.count > 0) {
                                             BadgedBox(
                                                 badge = {
-                                                    Badge(containerColor = BellisGold, contentColor = BellisDarkText) {
+                                                    Badge(containerColor = Color(0xFFEF4444), contentColor = Color.White) {
                                                         Text("${cartPricing.count}", maxLines = 1, softWrap = false)
                                                     }
                                                 }
@@ -391,11 +416,11 @@ fun BellisTripsAppRoot(
                                         )
                                     },
                                     colors = NavigationRailItemDefaults.colors(
-                                        selectedIconColor = BellisDarkText,
-                                        selectedTextColor = BellisGold,
-                                        indicatorColor = BellisGold,
-                                        unselectedIconColor = BellisTextMuted,
-                                        unselectedTextColor = BellisTextMuted
+                                        selectedIconColor = colors.goldInk,
+                                        selectedTextColor = colors.goldInk,
+                                        indicatorColor = colors.goldSoft,
+                                        unselectedIconColor = colors.textMuted,
+                                        unselectedTextColor = colors.textMuted
                                     ),
                                     modifier = Modifier.testTag("${item.tag}_rail")
                                 )
@@ -416,12 +441,15 @@ fun BellisTripsAppRoot(
                             .fillMaxHeight()
                             .widthIn(max = 720.dp)
                             .fillMaxWidth()
+                            .background(colors.canvas)
                     ) {
                         AnimatedVisibility(visible = welcomeVisible && !isTopBarHidden) {
-                            WelcomeBanner(
-                                text = stringResource(id = R.string.welcome_banner),
-                                onDismiss = viewModel::dismissWelcomeBanner
-                            )
+                            Surface(color = colors.headerBg) {
+                                WelcomeBanner(
+                                    text = stringResource(id = R.string.welcome_banner),
+                                    onDismiss = viewModel::dismissWelcomeBanner
+                                )
+                            }
                         }
 
                         NavHost(
@@ -441,9 +469,24 @@ fun BellisTripsAppRoot(
                                     mealRemindersEnabled = profile.mealRemindersEnabled,
                                     dealAlertsEnabled = profile.dealAlertsEnabled,
                                     cartCount = cartPricing.count,
+                                    cartItems = cartPricing.cart,
+                                    isDarkTheme = colors.isDark,
+                                    onToggleTheme = { viewModel.toggleLightDark(colors.isDark) },
+                                    searchQuery = foodSearchQuery,
+                                    onSearchQueryChange = viewModel::updateFoodSearchQuery,
                                     onSelectLocation = viewModel::updateDeliveryLocation,
-                                    onOpenFood = { navigateTopLevel(FoodDirectoryRoute) },
+                                    onOpenFood = {
+                                        if (foodSearchQuery.isNotBlank()) {
+                                            viewModel.updateFoodSelectedCategory("All")
+                                        }
+                                        navigateTopLevel(FoodDirectoryRoute)
+                                    },
+                                    onOpenFoodWithCategory = { category ->
+                                        viewModel.prepareFoodDirectoryFilter(query = "", category = category)
+                                        navigateTopLevel(FoodDirectoryRoute)
+                                    },
                                     onOpenHotel = { hotelId -> navController.navigate(HotelDetailRoute(hotelId)) },
+                                    onToggleFavorite = viewModel::toggleHotelFavorite,
                                     onOpenMarket = { navController.navigate(MarketRoute) },
                                     onOpenMove = { navigateTopLevel(MoveRoute) },
                                     onOpenCart = { navigateTopLevel(CartRoute) },
@@ -463,6 +506,10 @@ fun BellisTripsAppRoot(
                                     isCatalogLoading = isCatalogLoading,
                                     isOnline = isOnline,
                                     cacheMetadata = cacheMetadata,
+                                    initialQuery = foodSearchQuery,
+                                    initialCategory = foodSelectedCategory,
+                                    onQueryChange = viewModel::updateFoodSearchQuery,
+                                    onCategoryChange = viewModel::updateFoodSelectedCategory,
                                     onRefreshCache = viewModel::refreshOfflineCache,
                                     onBack = { navController.popBackStack() },
                                     onSelectHotel = { hotelId -> navController.navigate(HotelDetailRoute(hotelId)) },
@@ -584,6 +631,8 @@ fun BellisTripsAppRoot(
                                     referrals = referrals,
                                     isAdminEmailAuthorized = isAdminEmailAuthorized,
                                     adminSecurity = adminSecurity,
+                                    themeMode = themeMode,
+                                    onSelectThemeMode = viewModel::setThemeMode,
                                     onBack = { navigateTopLevel(HomeRoute) },
                                     onSaveDetails = viewModel::saveProfileDetails,
                                     onOpenAuth = { navController.navigate(AuthRoute) },
@@ -724,13 +773,14 @@ private fun FloatingCartBar(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = BellisTheme.colors
     Surface(
         onClick = onClick,
         shape = CircleShape,
-        color = BellisCardElevated,
+        color = colors.surface,
         tonalElevation = 6.dp,
-        shadowElevation = 8.dp,
-        border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.45f)),
+        shadowElevation = 10.dp,
+        border = BorderStroke(1.5.dp, BellisGold),
         modifier = modifier
             .widthIn(max = 560.dp)
             .fillMaxWidth()
@@ -750,14 +800,14 @@ private fun FloatingCartBar(
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = BellisGold.copy(alpha = 0.16f),
+                    color = colors.goldSoft,
                     modifier = Modifier.size(34.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Filled.ShoppingBag,
                             contentDescription = null,
-                            tint = BellisGold,
+                            tint = colors.goldInk,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -765,7 +815,7 @@ private fun FloatingCartBar(
                 Text(
                     text = "$count item${if (count > 1) "s" else ""} · KES $totalKsh",
                     style = MaterialTheme.typography.titleMedium,
-                    color = BellisTextPrimary,
+                    color = colors.textPrimary,
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Ellipsis

@@ -62,15 +62,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.BellisBlack
-import com.example.ui.theme.BellisCard
-import com.example.ui.theme.BellisCardElevated
 import com.example.ui.theme.BellisDarkText
-import com.example.ui.theme.BellisGlassBorder
 import com.example.ui.theme.BellisGold
-import com.example.ui.theme.BellisSuccess
-import com.example.ui.theme.BellisTextMuted
-import com.example.ui.theme.BellisTextPrimary
-import com.example.ui.theme.BellisTextSecondary
+import com.example.ui.theme.BellisTheme
 import kotlinx.coroutines.launch
 
 private data class OnboardingStep(
@@ -123,6 +117,7 @@ fun OnboardingTutorialOverlay(
     onJumpToOrderHistory: () -> Unit,
     onJumpToProfileReferrals: () -> Unit
 ) {
+    val colors = BellisTheme.colors
     val pagerState = rememberPagerState(pageCount = { onboardingSteps.size })
     val scope = rememberCoroutineScope()
     val currentStep = onboardingSteps[pagerState.currentPage]
@@ -131,7 +126,7 @@ fun OnboardingTutorialOverlay(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(BellisBlack.copy(alpha = 0.9f))
+            .background(BellisBlack.copy(alpha = if (colors.isDark) 0.9f else 0.6f))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -153,7 +148,7 @@ fun OnboardingTutorialOverlay(
                 .fillMaxWidth(),
             cornerRadius = 26.dp,
             borderColor = currentStep.accent.copy(alpha = 0.45f),
-            containerColor = BellisCard
+            containerColor = colors.surface
         ) {
             Column(
                 modifier = Modifier
@@ -170,14 +165,14 @@ fun OnboardingTutorialOverlay(
                 ) {
                     Surface(
                         shape = CircleShape,
-                        color = currentStep.accent.copy(alpha = 0.14f),
+                        color = colors.goldSoft,
                         border = BorderStroke(1.dp, currentStep.accent.copy(alpha = 0.35f)),
                         modifier = Modifier.weight(1f, fill = false)
                     ) {
                         Text(
                             text = "QUICK TOUR · ${pagerState.currentPage + 1}/${onboardingSteps.size}",
                             style = MaterialTheme.typography.labelSmall,
-                            color = currentStep.accent,
+                            color = colors.goldInk,
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis,
@@ -193,7 +188,7 @@ fun OnboardingTutorialOverlay(
                     ) {
                         Text(
                             text = "Skip tour",
-                            color = BellisTextMuted,
+                            color = colors.textMuted,
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis
@@ -242,27 +237,27 @@ fun OnboardingTutorialOverlay(
                         Text(
                             text = step.badge,
                             style = MaterialTheme.typography.labelMedium,
-                            color = step.accent,
+                            color = colors.goldInk,
                             textAlign = TextAlign.Center
                         )
 
                         Text(
                             text = step.title,
                             style = if (compactHeight) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineLarge,
-                            color = BellisTextPrimary,
+                            color = colors.textPrimary,
                             textAlign = TextAlign.Center
                         )
 
                         Text(
                             text = step.body,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = BellisTextSecondary,
+                            color = colors.textSecondary,
                             textAlign = TextAlign.Center
                         )
 
                         Surface(
                             shape = RoundedCornerShape(16.dp),
-                            color = BellisCardElevated,
+                            color = colors.surfaceElevated,
                             border = BorderStroke(1.dp, step.accent.copy(alpha = 0.35f))
                         ) {
                             Row(
@@ -273,13 +268,13 @@ fun OnboardingTutorialOverlay(
                                 Icon(
                                     imageVector = Icons.Filled.CheckCircle,
                                     contentDescription = null,
-                                    tint = step.accent,
+                                    tint = colors.goldInk,
                                     modifier = Modifier.size(15.dp)
                                 )
                                 Text(
                                     text = step.highlightChip,
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = BellisTextPrimary,
+                                    color = colors.textPrimary,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -292,16 +287,16 @@ fun OnboardingTutorialOverlay(
                                 OutlinedButton(
                                     onClick = onJumpToOrderHistory,
                                     shape = CircleShape,
-                                    border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.5f)),
+                                    border = BorderStroke(1.dp, colors.goldInk.copy(alpha = 0.55f)),
                                     modifier = Modifier
                                         .minimumInteractiveComponentSize()
                                         .testTag("onboarding_open_history_shortcut")
                                 ) {
-                                    Icon(Icons.Filled.History, contentDescription = null, tint = BellisGold, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Filled.History, contentDescription = null, tint = colors.goldInk, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
                                         text = "Preview Order History",
-                                        color = BellisGold,
+                                        color = colors.goldInk,
                                         maxLines = 1,
                                         softWrap = false,
                                         overflow = TextOverflow.Ellipsis
@@ -312,16 +307,16 @@ fun OnboardingTutorialOverlay(
                                 OutlinedButton(
                                     onClick = onJumpToProfileReferrals,
                                     shape = CircleShape,
-                                    border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.5f)),
+                                    border = BorderStroke(1.dp, colors.goldInk.copy(alpha = 0.55f)),
                                     modifier = Modifier
                                         .minimumInteractiveComponentSize()
                                         .testTag("onboarding_open_referrals_shortcut")
                                 ) {
-                                    Icon(Icons.Filled.CardGiftcard, contentDescription = null, tint = BellisGold, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Filled.CardGiftcard, contentDescription = null, tint = colors.goldInk, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
                                         text = "Go to Invite & Referrals",
-                                        color = BellisGold,
+                                        color = colors.goldInk,
                                         maxLines = 1,
                                         softWrap = false,
                                         overflow = TextOverflow.Ellipsis
@@ -333,11 +328,11 @@ fun OnboardingTutorialOverlay(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    Icon(Icons.Filled.Shield, contentDescription = null, tint = BellisSuccess, modifier = Modifier.size(14.dp))
+                                    Icon(Icons.Filled.Shield, contentDescription = null, tint = colors.successInk, modifier = Modifier.size(14.dp))
                                     Text(
                                         text = "Shown once · Welcome to Bellis Trips",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = BellisTextMuted,
+                                        color = colors.textMuted,
                                         textAlign = TextAlign.Center
                                     )
                                 }
@@ -360,7 +355,7 @@ fun OnboardingTutorialOverlay(
                             label = "onboardingDotWidth"
                         )
                         val dotColor by animateColorAsState(
-                            targetValue = if (active) currentStep.accent else BellisGlassBorder,
+                            targetValue = if (active) currentStep.accent else colors.border,
                             label = "onboardingDotColor"
                         )
                         Box(
@@ -388,12 +383,12 @@ fun OnboardingTutorialOverlay(
                                 }
                             },
                             shape = CircleShape,
-                            border = BorderStroke(1.dp, BellisGlassBorder),
+                            border = BorderStroke(1.dp, colors.border),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .testTag("onboarding_back_button")
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Previous step", tint = BellisTextSecondary, modifier = Modifier.size(18.dp))
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Previous step", tint = colors.textSecondary, modifier = Modifier.size(18.dp))
                         }
                     }
 

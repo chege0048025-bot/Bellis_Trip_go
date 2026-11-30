@@ -53,15 +53,9 @@ import com.example.data.local.TripRequestEntity
 import com.example.domain.PricingEngine
 import com.example.ui.TripRequestScreenState
 import com.example.ui.TripRequestsLoadState
-import com.example.ui.theme.BellisCardElevated
 import com.example.ui.theme.BellisDarkText
-import com.example.ui.theme.BellisError
-import com.example.ui.theme.BellisGlassBorder
 import com.example.ui.theme.BellisGold
-import com.example.ui.theme.BellisSuccess
-import com.example.ui.theme.BellisTextMuted
-import com.example.ui.theme.BellisTextPrimary
-import com.example.ui.theme.BellisTextSecondary
+import com.example.ui.theme.BellisTheme
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -100,6 +94,7 @@ fun SavedTripRequestsSection(
     onSendWhatsApp: ((TripRequestEntity) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val colors = BellisTheme.colors
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -114,19 +109,19 @@ fun SavedTripRequestsSection(
             TripMetricPill(
                 label = "PENDING",
                 value = "${state.pendingCount}",
-                accent = BellisGold,
+                accent = colors.goldInk,
                 modifier = Modifier.weight(1f)
             )
             TripMetricPill(
                 label = "IN TRANSIT",
                 value = "${state.inTransitCount}",
-                accent = BellisSuccess,
+                accent = colors.successInk,
                 modifier = Modifier.weight(1f)
             )
             TripMetricPill(
                 label = "COMPLETED",
                 value = "${state.completedCount}",
-                accent = BellisTextPrimary,
+                accent = colors.textPrimary,
                 modifier = Modifier.weight(1f)
             )
         }
@@ -147,8 +142,8 @@ fun SavedTripRequestsSection(
                 Surface(
                     onClick = { onSetStatusFilter(status) },
                     shape = CircleShape,
-                    color = if (selected) BellisGold else BellisCardElevated,
-                    border = BorderStroke(1.dp, if (selected) BellisGold else BellisGlassBorder),
+                    color = if (selected) BellisGold else colors.surfaceElevated,
+                    border = BorderStroke(1.dp, if (selected) BellisGold else colors.border),
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
                         .testTag("trip_filter_status_$status")
@@ -156,7 +151,7 @@ fun SavedTripRequestsSection(
                     Text(
                         text = label,
                         style = MaterialTheme.typography.labelLarge,
-                        color = if (selected) BellisDarkText else BellisTextSecondary,
+                        color = if (selected) BellisDarkText else colors.textSecondary,
                         maxLines = 1,
                         softWrap = false,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
@@ -176,8 +171,8 @@ fun SavedTripRequestsSection(
                 Surface(
                     onClick = { onSetServiceTypeFilter(service) },
                     shape = CircleShape,
-                    color = if (selected) BellisGold else BellisCardElevated,
-                    border = BorderStroke(1.dp, if (selected) BellisGold else BellisGlassBorder),
+                    color = if (selected) BellisGold else colors.surfaceElevated,
+                    border = BorderStroke(1.dp, if (selected) BellisGold else colors.border),
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
                         .testTag("trip_filter_service_$service")
@@ -185,7 +180,7 @@ fun SavedTripRequestsSection(
                     Text(
                         text = service,
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (selected) BellisDarkText else BellisTextSecondary,
+                        color = if (selected) BellisDarkText else colors.textSecondary,
                         maxLines = 1,
                         softWrap = false,
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
@@ -244,13 +239,14 @@ fun TripRequestCard(
     onSendWhatsApp: ((TripRequestEntity) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val colors = BellisTheme.colors
     val formatter = remember { SimpleDateFormat("dd MMM · HH:mm", Locale.getDefault()) }
     val formattedDate = remember(trip.createdAtMillis) { formatter.format(Date(trip.createdAtMillis)) }
     val statusColor = when (trip.status) {
-        "completed" -> BellisSuccess
-        "cancelled" -> BellisError
-        "in_transit", "assigned" -> BellisGold
-        else -> BellisTextSecondary
+        "completed" -> colors.successInk
+        "cancelled" -> colors.errorInk
+        "in_transit", "assigned" -> colors.goldInk
+        else -> colors.textSecondary
     }
 
     GlassCard(
@@ -275,20 +271,20 @@ fun TripRequestCard(
                 ) {
                     Surface(
                         shape = CircleShape,
-                        color = BellisGold.copy(alpha = 0.14f),
-                        border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.35f))
+                        color = colors.goldSoft,
+                        border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.4f))
                     ) {
                         Text(
                             text = trip.serviceType,
                             style = MaterialTheme.typography.labelSmall,
-                            color = BellisGold,
+                            color = colors.goldInk,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                         )
                     }
                     if (trip.priority.equals("Express", ignoreCase = true)) {
                         Surface(
                             shape = CircleShape,
-                            color = BellisGold.copy(alpha = 0.16f)
+                            color = colors.goldSoft
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -297,11 +293,11 @@ fun TripRequestCard(
                                 Icon(
                                     imageVector = Icons.Filled.Bolt,
                                     contentDescription = "Express priority",
-                                    tint = BellisGold,
+                                    tint = colors.goldInk,
                                     modifier = Modifier.size(12.dp)
                                 )
                                 Spacer(modifier = Modifier.width(3.dp))
-                                Text("EXPRESS", style = MaterialTheme.typography.labelSmall, color = BellisGold, maxLines = 1, softWrap = false)
+                                Text("EXPRESS", style = MaterialTheme.typography.labelSmall, color = colors.goldInk, maxLines = 1, softWrap = false)
                             }
                         }
                     }
@@ -331,13 +327,13 @@ fun TripRequestCard(
                 Icon(
                     imageVector = Icons.Filled.LocationOn,
                     contentDescription = null,
-                    tint = BellisGold,
+                    tint = colors.goldInk,
                     modifier = Modifier.size(18.dp)
                 )
                 Text(
                     text = trip.pickupLocation,
                     style = MaterialTheme.typography.titleMedium,
-                    color = BellisTextPrimary,
+                    color = colors.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
@@ -345,13 +341,13 @@ fun TripRequestCard(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                     contentDescription = "to",
-                    tint = BellisTextMuted,
+                    tint = colors.textMuted,
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
                     text = trip.destination,
                     style = MaterialTheme.typography.titleMedium,
-                    color = BellisTextPrimary,
+                    color = colors.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
@@ -362,13 +358,13 @@ fun TripRequestCard(
             if (trip.isScheduled) {
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = BellisGold.copy(alpha = 0.14f),
-                    border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.35f))
+                    color = colors.goldSoft,
+                    border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.4f))
                 ) {
                     Text(
-                        text = "🗓️ Scheduled: ${trip.scheduledDateLabel} · ${trip.scheduledTimeWindow}",
+                        text = "Scheduled: ${trip.scheduledDateLabel} · ${trip.scheduledTimeWindow}",
                         style = MaterialTheme.typography.labelMedium,
-                        color = BellisGold,
+                        color = colors.goldInk,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -386,7 +382,7 @@ fun TripRequestCard(
                     append(" · $formattedDate")
                 },
                 style = MaterialTheme.typography.bodyMedium,
-                color = BellisTextMuted
+                color = colors.textMuted
             )
 
             val resolvedNotes = trip.notes.ifBlank { trip.itemDescription }
@@ -394,7 +390,7 @@ fun TripRequestCard(
                 Text(
                     text = "Notes: $resolvedNotes",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = BellisTextSecondary
+                    color = colors.textSecondary
                 )
             }
 
@@ -406,18 +402,18 @@ fun TripRequestCard(
                     Icon(
                         imageVector = Icons.Filled.Phone,
                         contentDescription = null,
-                        tint = BellisTextMuted,
+                        tint = colors.textMuted,
                         modifier = Modifier.size(14.dp)
                     )
                     Text(
                         text = trip.contactPhone,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = BellisTextMuted
+                        color = colors.textMuted
                     )
                 }
             }
 
-            HorizontalDivider(color = BellisGlassBorder)
+            HorizontalDivider(color = colors.border)
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -425,8 +421,8 @@ fun TripRequestCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text("DELIVERY FEE", style = MaterialTheme.typography.labelSmall, color = BellisTextMuted)
-                    Text("KES ${trip.deliveryFeeKsh}", style = MaterialTheme.typography.titleLarge, color = BellisGold)
+                    Text("DELIVERY FEE", style = MaterialTheme.typography.labelSmall, color = colors.textMuted)
+                    Text("KES ${trip.deliveryFeeKsh}", style = MaterialTheme.typography.titleLarge, color = colors.goldInk)
                 }
 
                 Row(
@@ -437,8 +433,8 @@ fun TripRequestCard(
                         OutlinedButton(
                             onClick = { onSendWhatsApp(trip) },
                             shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.55f)),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = BellisGold),
+                            border = BorderStroke(1.dp, colors.goldInk.copy(alpha = 0.6f)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.goldInk),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
@@ -458,7 +454,7 @@ fun TripRequestCard(
                         Icon(
                             imageVector = Icons.Filled.Delete,
                             contentDescription = "Delete trip request TR-${trip.id}",
-                            tint = BellisError
+                            tint = colors.errorInk
                         )
                     }
                 }
@@ -475,7 +471,7 @@ fun TripRequestCard(
                         onClick = { onUpdateStatus(trip.id, status) },
                         shape = RoundedCornerShape(10.dp),
                         color = if (active) BellisGold else Color.Transparent,
-                        border = BorderStroke(1.dp, if (active) BellisGold else BellisGlassBorder),
+                        border = BorderStroke(1.dp, if (active) BellisGold else colors.border),
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
                             .testTag("trip_${trip.id}_status_$status")
@@ -483,7 +479,7 @@ fun TripRequestCard(
                         Text(
                             text = status.replace('_', ' '),
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (active) BellisDarkText else BellisTextMuted,
+                            color = if (active) BellisDarkText else colors.textMuted,
                             maxLines = 1,
                             softWrap = false,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
@@ -507,7 +503,7 @@ private fun TripMetricPill(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = BellisTextMuted,
+                color = BellisTheme.colors.textMuted,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis

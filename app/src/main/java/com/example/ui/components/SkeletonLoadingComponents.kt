@@ -32,10 +32,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import com.example.ui.theme.BellisGlassBorder
+import com.example.ui.theme.BellisTheme
 
 @Composable
 fun rememberBellisShimmerBrush(): Brush {
+    val shimmerColors = BellisTheme.colors.shimmerColors
     val transition = rememberInfiniteTransition(label = "bellisSkeletonShimmer")
     val translate by transition.animateFloat(
         initialValue = -320f,
@@ -47,12 +48,7 @@ fun rememberBellisShimmerBrush(): Brush {
         label = "skeletonShimmerTranslate"
     )
     return Brush.linearGradient(
-        colors = listOf(
-            Color(0xFF171A21),
-            Color(0xFF282E3A),
-            Color(0xFF1E222B),
-            Color(0xFF171A21)
-        ),
+        colors = shimmerColors,
         start = Offset(x = translate - 280f, y = 0f),
         end = Offset(x = translate + 280f, y = 260f)
     )
@@ -213,7 +209,7 @@ fun OrderHistorySkeletonList(modifier: Modifier = Modifier) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(1.dp)
-                            .background(BellisGlassBorder)
+                            .background(BellisTheme.colors.border)
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -300,6 +296,158 @@ fun HotelDetailSkeletonScreen(modifier: Modifier = Modifier) {
                         SkeletonBlock(modifier = Modifier.width(72.dp).height(16.dp))
                     }
                     SkeletonBlock(modifier = Modifier.width(74.dp).height(38.dp), shape = CircleShape)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun rememberBellisLightShimmerBrush(): Brush = rememberBellisShimmerBrush()
+
+@Composable
+fun LightSkeletonBlock(
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(12.dp)
+) {
+    val brush = rememberBellisLightShimmerBrush()
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(brush)
+    )
+}
+
+@Composable
+fun LightHomeCatalogSkeletonSection(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("home_catalog_skeleton"),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            LightSkeletonBlock(modifier = Modifier.width(120.dp).height(12.dp), shape = CircleShape)
+            LightSkeletonBlock(modifier = Modifier.width(190.dp).height(24.dp), shape = RoundedCornerShape(8.dp))
+        }
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(3) {
+                LightProductCard(
+                    modifier = Modifier.width(210.dp),
+                    cornerRadius = 18.dp
+                ) {
+                    LightSkeletonBlock(
+                        modifier = Modifier.fillMaxWidth().height(118.dp),
+                        shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)
+                    )
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        LightSkeletonBlock(modifier = Modifier.fillMaxWidth(0.75f).height(16.dp))
+                        LightSkeletonBlock(modifier = Modifier.fillMaxWidth(0.55f).height(13.dp))
+                        LightSkeletonBlock(modifier = Modifier.fillMaxWidth().height(34.dp), shape = CircleShape)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun LightFoodDirectorySkeletonList(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("food_directory_skeleton"),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(3) {
+                LightSkeletonBlock(
+                    modifier = Modifier.width(248.dp).height(142.dp),
+                    shape = RoundedCornerShape(22.dp)
+                )
+            }
+        }
+        Column(
+            modifier = Modifier.padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            repeat(4) {
+                LightProductCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    cornerRadius = 18.dp
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        LightSkeletonBlock(
+                            modifier = Modifier.size(80.dp),
+                            shape = RoundedCornerShape(14.dp)
+                        )
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            LightSkeletonBlock(modifier = Modifier.fillMaxWidth(0.72f).height(18.dp))
+                            LightSkeletonBlock(modifier = Modifier.fillMaxWidth(0.52f).height(14.dp))
+                            LightSkeletonBlock(modifier = Modifier.fillMaxWidth(0.64f).height(13.dp))
+                        }
+                        LightSkeletonBlock(modifier = Modifier.size(34.dp), shape = CircleShape)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun LightHotelDetailSkeletonScreen(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .testTag("hotel_detail_skeleton"),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        LightSkeletonBlock(
+            modifier = Modifier.fillMaxWidth().height(190.dp),
+            shape = RoundedCornerShape(22.dp)
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            repeat(4) {
+                LightSkeletonBlock(modifier = Modifier.width(82.dp).height(34.dp), shape = CircleShape)
+            }
+        }
+        repeat(4) {
+            LightProductCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 18.dp) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    LightSkeletonBlock(modifier = Modifier.size(76.dp), shape = RoundedCornerShape(14.dp))
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        LightSkeletonBlock(modifier = Modifier.fillMaxWidth(0.65f).height(18.dp))
+                        LightSkeletonBlock(modifier = Modifier.fillMaxWidth(0.9f).height(14.dp))
+                        LightSkeletonBlock(modifier = Modifier.width(72.dp).height(16.dp))
+                    }
+                    LightSkeletonBlock(modifier = Modifier.width(68.dp).height(36.dp), shape = CircleShape)
                 }
             }
         }

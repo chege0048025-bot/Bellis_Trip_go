@@ -51,14 +51,9 @@ import com.example.data.local.AdminSecurityEntity
 import com.example.data.local.OrderEntity
 import com.example.data.local.TripRequestEntity
 import com.example.security.AdminSecurityHelper
-import com.example.ui.theme.BellisCardElevated
 import com.example.ui.theme.BellisDarkText
-import com.example.ui.theme.BellisError
-import com.example.ui.theme.BellisGlassBorder
 import com.example.ui.theme.BellisGold
-import com.example.ui.theme.BellisSuccess
-import com.example.ui.theme.BellisTextMuted
-import com.example.ui.theme.BellisTextSecondary
+import com.example.ui.theme.BellisTheme
 import kotlinx.coroutines.launch
 
 @Composable
@@ -70,6 +65,7 @@ fun AdminSecurityDashboardCard(
     modifier: Modifier = Modifier
 ) {
     val scope = rememberCoroutineScope()
+    val colors = BellisTheme.colors
     val needsCustomPasswordSetup = adminSecurity.loggedInWithOneTimePassword ||
         adminSecurity.passwordHash.isBlank() ||
         AdminSecurityHelper.isPasswordExpired(adminSecurity.passwordSetAtMillis)
@@ -83,7 +79,7 @@ fun AdminSecurityDashboardCard(
     var successMessage by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
 
-    val borderTint = if (needsCustomPasswordSetup) BellisGold else BellisSuccess
+    val borderTint = if (needsCustomPasswordSetup) colors.goldInk else colors.successInk
 
     GlassCard(
         modifier = modifier.fillMaxWidth(),
@@ -133,24 +129,24 @@ fun AdminSecurityDashboardCard(
                     "Verified owner: ${AdminSecurityHelper.ADMIN_EMAIL}. Password expires every 7 days."
                 },
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (needsCustomPasswordSetup) BellisGold else BellisTextSecondary
+                color = if (needsCustomPasswordSetup) colors.goldInk else colors.textSecondary
             )
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(
                     onClick = { showPasswordEditor = !showPasswordEditor },
                     shape = CircleShape,
-                    border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.5f)),
+                    border = BorderStroke(1.dp, colors.goldInk.copy(alpha = 0.5f)),
                     modifier = Modifier
                         .weight(1f)
                         .minimumInteractiveComponentSize()
                         .testTag("admin_open_rotate_password")
                 ) {
-                    Icon(Icons.Filled.Key, contentDescription = null, tint = BellisGold, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Filled.Key, contentDescription = null, tint = colors.goldInk, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = if (showPasswordEditor) "Hide Form" else "Password",
-                        color = BellisGold,
+                        color = colors.goldInk,
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis
@@ -162,7 +158,7 @@ fun AdminSecurityDashboardCard(
                         onExit()
                     },
                     shape = CircleShape,
-                    border = BorderStroke(1.dp, BellisError.copy(alpha = 0.5f)),
+                    border = BorderStroke(1.dp, colors.errorInk.copy(alpha = 0.5f)),
                     modifier = Modifier
                         .weight(1f)
                         .minimumInteractiveComponentSize()
@@ -170,7 +166,7 @@ fun AdminSecurityDashboardCard(
                 ) {
                     Text(
                         text = "Lock Admin",
-                        color = BellisError,
+                        color = colors.errorInk,
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis
@@ -181,15 +177,15 @@ fun AdminSecurityDashboardCard(
             if (showPasswordEditor) {
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = BellisCardElevated,
-                    border = BorderStroke(1.dp, BellisGlassBorder),
+                    color = colors.surfaceElevated,
+                    border = BorderStroke(1.dp, colors.border),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
                             text = if (needsCustomPasswordSetup) "SET YOUR CUSTOM PASSWORD" else "INPUT NEW ADMIN PASSWORD",
                             style = MaterialTheme.typography.labelMedium,
-                            color = BellisGold
+                            color = colors.goldInk
                         )
 
                         if (!needsCustomPasswordSetup) {
@@ -226,7 +222,7 @@ fun AdminSecurityDashboardCard(
                                     Icon(
                                         imageVector = if (showPasswords) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
                                         contentDescription = if (showPasswords) "Hide password" else "Show password",
-                                        tint = BellisTextMuted
+                                        tint = colors.textMuted
                                     )
                                 }
                             },
@@ -252,7 +248,7 @@ fun AdminSecurityDashboardCard(
                             Text(
                                 text = errorMessage.orEmpty(),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = BellisError,
+                                color = colors.errorInk,
                                 modifier = Modifier.testTag("dashboard_password_error")
                             )
                         }
@@ -260,7 +256,7 @@ fun AdminSecurityDashboardCard(
                             Text(
                                 text = successMessage.orEmpty(),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = BellisSuccess,
+                                color = colors.successInk,
                                 modifier = Modifier.testTag("dashboard_password_success")
                             )
                         }
@@ -327,6 +323,7 @@ fun AdminOrdersAndTripsColumn(
     onDeleteTripRequest: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = BellisTheme.colors
     Column(
         modifier = modifier.padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -334,13 +331,14 @@ fun AdminOrdersAndTripsColumn(
         Text(
             text = "TRIP REQUESTS (${tripRequests.size})",
             style = MaterialTheme.typography.labelMedium,
-            color = BellisGold
+            color = colors.goldInk
         )
         if (tripRequests.isEmpty()) {
             EmptyPlaceholderState(
                 icon = Icons.Filled.LocalShipping,
                 title = "No trip requests yet",
-                subtitle = "Trip requests created in Errands or Scout a Shop will appear here."
+                subtitle = "Trip requests created in Errands or Scout a Shop will appear here.",
+                lightSurface = !colors.isDark
             )
         } else {
             tripRequests.forEach { trip ->
@@ -356,13 +354,14 @@ fun AdminOrdersAndTripsColumn(
         Text(
             text = "CART & WHATSAPP ORDERS (${orders.size})",
             style = MaterialTheme.typography.labelMedium,
-            color = BellisGold
+            color = colors.goldInk
         )
         if (orders.isEmpty()) {
             EmptyPlaceholderState(
                 icon = Icons.Filled.LocalShipping,
                 title = "No orders yet",
-                subtitle = "New WhatsApp orders placed in Checkout will appear here."
+                subtitle = "New WhatsApp orders placed in Checkout will appear here.",
+                lightSurface = !colors.isDark
             )
         } else {
             orders.forEach { order ->
@@ -376,26 +375,27 @@ fun AdminOrdersAndTripsColumn(
                             Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                                 Text(
                                     text = "Order BT-${order.id.toString().padStart(4, '0')}",
-                                    style = MaterialTheme.typography.titleMedium
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = colors.textPrimary
                                 )
                                 Text(
                                     text = "${order.customerName} · ${order.deliveryLocation} · KES ${order.totalKsh}",
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = BellisTextMuted
+                                    color = colors.textMuted
                                 )
                             }
-                            Surface(shape = CircleShape, color = BellisGold.copy(alpha = 0.16f)) {
+                            Surface(shape = CircleShape, color = colors.goldSoft) {
                                 Text(
                                     text = order.status.replace('_', ' ').uppercase(),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = BellisGold,
+                                    color = colors.goldInk,
                                     maxLines = 1,
                                     softWrap = false,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                 )
                             }
                         }
-                        Text(order.itemsSummary, style = MaterialTheme.typography.bodyMedium, color = BellisTextSecondary)
+                        Text(order.itemsSummary, style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
                         val rewardMeta = when {
                             order.rewardAwarded -> "Reward status: +5 Bellis Points credited"
                             order.accountEmail.isNotBlank() -> "Account: ${order.accountEmail} (+5 pts upon delivered)"
@@ -404,7 +404,7 @@ fun AdminOrdersAndTripsColumn(
                         Text(
                             text = rewardMeta,
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (order.rewardAwarded) BellisSuccess else BellisTextMuted
+                            color = if (order.rewardAwarded) colors.successInk else colors.textMuted
                         )
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -416,7 +416,7 @@ fun AdminOrdersAndTripsColumn(
                                     onClick = { onUpdateOrderStatus(order.id, status) },
                                     shape = RoundedCornerShape(10.dp),
                                     color = if (active) BellisGold else Color.Transparent,
-                                    border = BorderStroke(1.dp, if (active) BellisGold else BellisGlassBorder),
+                                    border = BorderStroke(1.dp, if (active) BellisGold else colors.border),
                                     modifier = Modifier
                                         .minimumInteractiveComponentSize()
                                         .testTag("order_${order.id}_status_$status")
@@ -424,7 +424,7 @@ fun AdminOrdersAndTripsColumn(
                                     Text(
                                         text = status.replace('_', ' '),
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (active) BellisDarkText else BellisTextMuted,
+                                        color = if (active) BellisDarkText else colors.textMuted,
                                         maxLines = 1,
                                         softWrap = false,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)

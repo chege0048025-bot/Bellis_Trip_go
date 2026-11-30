@@ -93,18 +93,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.domain.PricingEngine
 import com.example.ui.TripRequestDraft
-import com.example.ui.theme.BellisBlack
-import com.example.ui.theme.BellisCard
-import com.example.ui.theme.BellisCardElevated
 import com.example.ui.theme.BellisDarkText
-import com.example.ui.theme.BellisError
-import com.example.ui.theme.BellisGlassBorder
-import com.example.ui.theme.BellisGlassSurface
 import com.example.ui.theme.BellisGold
-import com.example.ui.theme.BellisSuccess
-import com.example.ui.theme.BellisTextMuted
-import com.example.ui.theme.BellisTextPrimary
-import com.example.ui.theme.BellisTextSecondary
+import com.example.ui.theme.BellisTheme
 import com.example.ui.theme.BellisWhatsAppGreen
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -158,12 +149,13 @@ fun TripSchedulerBoard(
         label = "pulseAlpha"
     )
 
+    val colors = BellisTheme.colors
     GlassCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp),
         cornerRadius = 28.dp,
-        borderColor = BellisGold.copy(alpha = 0.3f)
+        borderColor = BellisGold.copy(alpha = 0.35f)
     ) {
         Column(
             modifier = Modifier
@@ -171,9 +163,9 @@ fun TripSchedulerBoard(
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            BellisGold.copy(alpha = 0.06f),
-                            BellisCard,
-                            BellisCard
+                            BellisGold.copy(alpha = if (colors.isDark) 0.06f else 0.09f),
+                            colors.surface,
+                            colors.surface
                         )
                     )
                 )
@@ -209,7 +201,7 @@ fun TripSchedulerBoard(
                         Text(
                             text = if (draft.isScheduled) "SCHEDULED DISPATCH PASS" else "LIVE DISPATCH PASS",
                             style = MaterialTheme.typography.labelMedium,
-                            color = BellisGold,
+                            color = colors.goldInk,
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis
@@ -218,19 +210,19 @@ fun TripSchedulerBoard(
                     Text(
                         text = "Schedule a trip or errand",
                         style = MaterialTheme.typography.headlineMedium,
-                        color = BellisTextPrimary
+                        color = colors.textPrimary
                     )
                     Text(
                         text = "Set your route, timing & runner notes — then launch straight to WhatsApp.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = BellisTextSecondary
+                        color = colors.textSecondary
                     )
                 }
 
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = BellisGold.copy(alpha = 0.14f),
-                    border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.4f))
+                    color = colors.goldSoft,
+                    border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.45f))
                 ) {
                     Column(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -239,14 +231,14 @@ fun TripSchedulerBoard(
                         Text(
                             text = "EST. FEE",
                             style = MaterialTheme.typography.labelSmall,
-                            color = BellisTextMuted,
+                            color = colors.textMuted,
                             maxLines = 1,
                             softWrap = false
                         )
                         Text(
                             text = "KES $animatedFee",
                             style = MaterialTheme.typography.titleMedium,
-                            color = BellisGold,
+                            color = colors.goldInk,
                             maxLines = 1,
                             softWrap = false
                         )
@@ -257,8 +249,8 @@ fun TripSchedulerBoard(
             // Creative Connected Route Builder (Pickup -> Spine + Swap -> Destination)
             Surface(
                 shape = RoundedCornerShape(22.dp),
-                color = BellisGlassSurface,
-                border = BorderStroke(1.dp, BellisGlassBorder),
+                color = colors.surfaceSubtle,
+                border = BorderStroke(1.dp, colors.border),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -273,13 +265,13 @@ fun TripSchedulerBoard(
                         Text(
                             text = "ROUTE COORDINATES",
                             style = MaterialTheme.typography.labelSmall,
-                            color = BellisGold
+                            color = colors.goldInk
                         )
                         Surface(
                             onClick = onSwapRoute,
                             shape = CircleShape,
-                            color = BellisCardElevated,
-                            border = BorderStroke(1.dp, BellisGlassBorder),
+                            color = colors.surfaceElevated,
+                            border = BorderStroke(1.dp, colors.border),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .testTag("swap_route_button")
@@ -292,13 +284,13 @@ fun TripSchedulerBoard(
                                 Icon(
                                     imageVector = Icons.Filled.SwapVert,
                                     contentDescription = "Swap pickup and destination",
-                                    tint = BellisGold,
+                                    tint = colors.goldInk,
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
                                     text = "Swap",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = BellisTextPrimary,
+                                    color = colors.textPrimary,
                                     maxLines = 1,
                                     softWrap = false
                                 )
@@ -399,19 +391,19 @@ fun TripSchedulerBoard(
                 Text(
                     text = "When should we roll?",
                     style = MaterialTheme.typography.labelLarge,
-                    color = BellisTextSecondary
+                    color = colors.textSecondary
                 )
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(CircleShape)
-                        .border(1.dp, BellisGlassBorder, CircleShape)
-                        .background(BellisGlassSurface)
+                        .border(1.dp, colors.border, CircleShape)
+                        .background(colors.surfaceSubtle)
                         .padding(4.dp)
                 ) {
                     listOf(
-                        false to "⚡ Dispatch Now",
-                        true to "🗓️ Schedule Trip"
+                        false to "Dispatch Now",
+                        true to "Schedule Trip"
                     ).forEach { (scheduledOption, label) ->
                         val active = draft.isScheduled == scheduledOption
                         Surface(
@@ -430,7 +422,7 @@ fun TripSchedulerBoard(
                                 Text(
                                     text = label,
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = if (active) BellisDarkText else BellisTextSecondary,
+                                    color = if (active) BellisDarkText else colors.textSecondary,
                                     maxLines = 1,
                                     softWrap = false,
                                     overflow = TextOverflow.Ellipsis
@@ -447,8 +439,8 @@ fun TripSchedulerBoard(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(20.dp),
-                        color = BellisGold.copy(alpha = 0.06f),
-                        border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.28f)),
+                        color = colors.goldSoft,
+                        border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.35f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -467,19 +459,19 @@ fun TripSchedulerBoard(
                                     Icon(
                                         imageVector = Icons.Filled.CalendarMonth,
                                         contentDescription = null,
-                                        tint = BellisGold,
+                                        tint = colors.goldInk,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Text(
                                         text = "Pick Day",
                                         style = MaterialTheme.typography.labelLarge,
-                                        color = BellisTextPrimary
+                                        color = colors.textPrimary
                                     )
                                 }
                                 Text(
                                     text = draft.scheduledDateLabel,
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = BellisGold,
+                                    color = colors.goldInk,
                                     maxLines = 1,
                                     softWrap = false
                                 )
@@ -501,8 +493,8 @@ fun TripSchedulerBoard(
                                             onUpdateScheduledDate(dayLabel, cal.timeInMillis)
                                         },
                                         shape = CircleShape,
-                                        color = if (selected) BellisGold else BellisCardElevated,
-                                        border = BorderStroke(1.dp, if (selected) BellisGold else BellisGlassBorder),
+                                        color = if (selected) BellisGold else colors.surfaceElevated,
+                                        border = BorderStroke(1.dp, if (selected) BellisGold else colors.border),
                                         modifier = Modifier
                                             .minimumInteractiveComponentSize()
                                             .testTag("schedule_day_$dayLabel")
@@ -510,7 +502,7 @@ fun TripSchedulerBoard(
                                         Text(
                                             text = dayLabel,
                                             style = MaterialTheme.typography.labelLarge,
-                                            color = if (selected) BellisDarkText else BellisTextSecondary,
+                                            color = if (selected) BellisDarkText else colors.textSecondary,
                                             maxLines = 1,
                                             softWrap = false,
                                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
@@ -522,8 +514,8 @@ fun TripSchedulerBoard(
                                     Surface(
                                         onClick = { showDatePicker = true },
                                         shape = CircleShape,
-                                        color = if (isCustomDate) BellisGold else BellisCardElevated,
-                                        border = BorderStroke(1.dp, if (isCustomDate) BellisGold else BellisGlassBorder),
+                                        color = if (isCustomDate) BellisGold else colors.surfaceElevated,
+                                        border = BorderStroke(1.dp, if (isCustomDate) BellisGold else colors.border),
                                         modifier = Modifier
                                             .minimumInteractiveComponentSize()
                                             .testTag("schedule_pick_date_button")
@@ -536,13 +528,13 @@ fun TripSchedulerBoard(
                                             Icon(
                                                 imageVector = Icons.Filled.CalendarMonth,
                                                 contentDescription = "Choose calendar date",
-                                                tint = if (isCustomDate) BellisDarkText else BellisGold,
+                                                tint = if (isCustomDate) BellisDarkText else colors.goldInk,
                                                 modifier = Modifier.size(16.dp)
                                             )
                                             Text(
                                                 text = if (isCustomDate) draft.scheduledDateLabel else "Pick Date",
                                                 style = MaterialTheme.typography.labelLarge,
-                                                color = if (isCustomDate) BellisDarkText else BellisGold,
+                                                color = if (isCustomDate) BellisDarkText else colors.goldInk,
                                                 maxLines = 1,
                                                 softWrap = false
                                             )
@@ -563,20 +555,20 @@ fun TripSchedulerBoard(
                                     Icon(
                                         imageVector = Icons.Filled.Schedule,
                                         contentDescription = null,
-                                        tint = BellisGold,
+                                        tint = colors.goldInk,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Text(
                                         text = "Time Window",
                                         style = MaterialTheme.typography.labelLarge,
-                                        color = BellisTextPrimary
+                                        color = colors.textPrimary
                                     )
                                 }
                                 Surface(
                                     onClick = { showTimePicker = true },
                                     shape = CircleShape,
-                                    color = BellisCardElevated,
-                                    border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.45f)),
+                                    color = colors.surface,
+                                    border = BorderStroke(1.dp, colors.goldInk.copy(alpha = 0.5f)),
                                     modifier = Modifier
                                         .minimumInteractiveComponentSize()
                                         .testTag("schedule_exact_time_button")
@@ -589,13 +581,13 @@ fun TripSchedulerBoard(
                                         Icon(
                                             imageVector = Icons.Filled.AccessTime,
                                             contentDescription = "Pick exact time",
-                                            tint = BellisGold,
+                                            tint = colors.goldInk,
                                             modifier = Modifier.size(14.dp)
                                         )
                                         Text(
                                             text = "Exact Time",
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = BellisGold,
+                                            color = colors.goldInk,
                                             maxLines = 1,
                                             softWrap = false
                                         )
@@ -616,8 +608,8 @@ fun TripSchedulerBoard(
                                             Surface(
                                                 onClick = { onUpdateScheduledTimeWindow(value) },
                                                 shape = RoundedCornerShape(14.dp),
-                                                color = if (selected) BellisGold.copy(alpha = 0.16f) else BellisCardElevated,
-                                                border = BorderStroke(1.dp, if (selected) BellisGold else BellisGlassBorder),
+                                                color = if (selected) BellisGold else colors.surface,
+                                                border = BorderStroke(1.dp, if (selected) BellisGold else colors.border),
                                                 modifier = Modifier
                                                     .weight(1f)
                                                     .minimumInteractiveComponentSize()
@@ -627,14 +619,14 @@ fun TripSchedulerBoard(
                                                     Text(
                                                         text = slot.title,
                                                         style = MaterialTheme.typography.labelLarge,
-                                                        color = if (selected) BellisGold else BellisTextPrimary,
+                                                        color = if (selected) BellisDarkText else colors.textPrimary,
                                                         maxLines = 1,
                                                         softWrap = false
                                                     )
                                                     Text(
                                                         text = "${slot.timeRange} · ${slot.tag}",
                                                         style = MaterialTheme.typography.labelSmall,
-                                                        color = BellisTextMuted,
+                                                        color = if (selected) BellisDarkText.copy(alpha = 0.78f) else colors.textMuted,
                                                         maxLines = 1,
                                                         overflow = TextOverflow.Ellipsis
                                                     )
@@ -651,8 +643,8 @@ fun TripSchedulerBoard(
                             if (!isPresetTime) {
                                 Surface(
                                     shape = RoundedCornerShape(12.dp),
-                                    color = BellisGold.copy(alpha = 0.14f),
-                                    border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.4f))
+                                    color = colors.surface,
+                                    border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.5f))
                                 ) {
                                     Row(
                                         modifier = Modifier
@@ -661,11 +653,11 @@ fun TripSchedulerBoard(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        Icon(Icons.Filled.Check, contentDescription = null, tint = BellisGold, modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Filled.Check, contentDescription = null, tint = colors.goldInk, modifier = Modifier.size(16.dp))
                                         Text(
                                             text = "Custom Time Set: ${draft.scheduledTimeWindow}",
                                             style = MaterialTheme.typography.labelLarge,
-                                            color = BellisGold
+                                            color = colors.goldInk
                                         )
                                     }
                                 }
@@ -674,7 +666,7 @@ fun TripSchedulerBoard(
                             Text(
                                 text = "Runner tip: Mon & Tue errands run fastest past 4:00 PM; Wed all day.",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = BellisTextMuted
+                                color = colors.textMuted
                             )
                         }
                     }
@@ -683,15 +675,15 @@ fun TripSchedulerBoard(
 
             // Service Type with expressive icons
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Service Type", style = MaterialTheme.typography.labelLarge, color = BellisTextSecondary)
+                Text("Service Type", style = MaterialTheme.typography.labelLarge, color = colors.textSecondary)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(PricingEngine.serviceTypes) { service ->
                         val selected = draft.serviceType == service
                         Surface(
                             onClick = { onUpdateServiceType(service) },
                             shape = CircleShape,
-                            color = if (selected) BellisGold else BellisCardElevated,
-                            border = BorderStroke(1.dp, if (selected) BellisGold else BellisGlassBorder),
+                            color = if (selected) BellisGold else colors.surfaceElevated,
+                            border = BorderStroke(1.dp, if (selected) BellisGold else colors.border),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .testTag("service_type_$service")
@@ -704,13 +696,13 @@ fun TripSchedulerBoard(
                                 Icon(
                                     imageVector = serviceIconFor(service),
                                     contentDescription = null,
-                                    tint = if (selected) BellisDarkText else BellisGold,
+                                    tint = if (selected) BellisDarkText else colors.goldInk,
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
                                     text = service,
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = if (selected) BellisDarkText else BellisTextSecondary,
+                                    color = if (selected) BellisDarkText else colors.textSecondary,
                                     maxLines = 1,
                                     softWrap = false
                                 )
@@ -722,7 +714,7 @@ fun TripSchedulerBoard(
 
             // Category & Priority
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Item Category", style = MaterialTheme.typography.labelLarge, color = BellisTextSecondary)
+                Text("Item Category", style = MaterialTheme.typography.labelLarge, color = colors.textSecondary)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -732,8 +724,8 @@ fun TripSchedulerBoard(
                         Surface(
                             onClick = { onUpdateCategory(cat) },
                             shape = CircleShape,
-                            color = if (selected) BellisGold else BellisCardElevated,
-                            border = BorderStroke(1.dp, if (selected) BellisGold else BellisGlassBorder),
+                            color = if (selected) BellisGold else colors.surfaceElevated,
+                            border = BorderStroke(1.dp, if (selected) BellisGold else colors.border),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .testTag("errand_category_$cat")
@@ -741,7 +733,7 @@ fun TripSchedulerBoard(
                             Text(
                                 text = cat,
                                 style = MaterialTheme.typography.labelLarge,
-                                color = if (selected) BellisDarkText else BellisTextSecondary,
+                                color = if (selected) BellisDarkText else colors.textSecondary,
                                 maxLines = 1,
                                 softWrap = false,
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
@@ -752,7 +744,7 @@ fun TripSchedulerBoard(
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Dispatch Speed", style = MaterialTheme.typography.labelLarge, color = BellisTextSecondary)
+                Text("Dispatch Speed", style = MaterialTheme.typography.labelLarge, color = colors.textSecondary)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     PricingEngine.tripPriorities.forEach { priorityOption ->
                         val selected = draft.priority == priorityOption
@@ -760,8 +752,8 @@ fun TripSchedulerBoard(
                         Surface(
                             onClick = { onUpdatePriority(priorityOption) },
                             shape = RoundedCornerShape(14.dp),
-                            color = if (selected) BellisGold.copy(alpha = 0.16f) else BellisCardElevated,
-                            border = BorderStroke(1.dp, if (selected) BellisGold else BellisGlassBorder),
+                            color = if (selected) colors.goldSoft else colors.surfaceElevated,
+                            border = BorderStroke(1.dp, if (selected) BellisGold else colors.border),
                             modifier = Modifier
                                 .weight(1f)
                                 .minimumInteractiveComponentSize()
@@ -776,7 +768,7 @@ fun TripSchedulerBoard(
                                     Icon(
                                         imageVector = Icons.Filled.Bolt,
                                         contentDescription = null,
-                                        tint = if (selected) BellisGold else BellisTextMuted,
+                                        tint = if (selected) colors.goldInk else colors.textMuted,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
@@ -784,7 +776,7 @@ fun TripSchedulerBoard(
                                 Text(
                                     text = label,
                                     style = MaterialTheme.typography.labelLarge,
-                                    color = if (selected) BellisGold else BellisTextSecondary,
+                                    color = if (selected) colors.goldInk else colors.textSecondary,
                                     maxLines = 1,
                                     softWrap = false,
                                     overflow = TextOverflow.Ellipsis
@@ -812,8 +804,8 @@ fun TripSchedulerBoard(
                         Surface(
                             onClick = { onAppendQuickNote(chipText) },
                             shape = CircleShape,
-                            color = if (added) BellisGold.copy(alpha = 0.16f) else BellisCardElevated,
-                            border = BorderStroke(1.dp, if (added) BellisGold else BellisGlassBorder),
+                            color = if (added) colors.goldSoft else colors.surfaceElevated,
+                            border = BorderStroke(1.dp, if (added) BellisGold else colors.border),
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .testTag("note_chip_$chipText")
@@ -821,7 +813,7 @@ fun TripSchedulerBoard(
                             Text(
                                 text = if (added) "✓ $chipText" else "+ $chipText",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (added) BellisGold else BellisTextMuted,
+                                color = if (added) colors.goldInk else colors.textMuted,
                                 maxLines = 1,
                                 softWrap = false,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
@@ -890,8 +882,8 @@ fun TripSchedulerBoard(
                     onClick = onAddToBag,
                     enabled = !isSaving,
                     shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.65f)),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = BellisGold),
+                    border = BorderStroke(1.dp, colors.goldInk.copy(alpha = 0.65f)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.goldInk),
                     modifier = Modifier
                         .weight(1f)
                         .minimumInteractiveComponentSize()
@@ -905,8 +897,8 @@ fun TripSchedulerBoard(
                     onClick = onSaveToLog,
                     enabled = !isSaving,
                     shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, BellisGlassBorder),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = BellisTextPrimary),
+                    border = BorderStroke(1.dp, colors.border),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.textPrimary),
                     modifier = Modifier
                         .weight(1f)
                         .minimumInteractiveComponentSize()
@@ -937,7 +929,7 @@ fun TripSchedulerBoard(
         )
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
-            colors = DatePickerDefaults.colors(containerColor = BellisCard),
+            colors = DatePickerDefaults.colors(containerColor = colors.surface),
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -947,23 +939,23 @@ fun TripSchedulerBoard(
                         showDatePicker = false
                     }
                 ) {
-                    Text("Set Date", color = BellisGold)
+                    Text("Set Date", color = colors.goldInk)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDatePicker = false }) {
-                    Text("Cancel", color = BellisTextSecondary)
+                    Text("Cancel", color = colors.textSecondary)
                 }
             }
         ) {
             DatePicker(
                 state = datePickerState,
                 colors = DatePickerDefaults.colors(
-                    containerColor = BellisCard,
+                    containerColor = colors.surface,
                     selectedDayContainerColor = BellisGold,
                     selectedDayContentColor = BellisDarkText,
-                    todayDateBorderColor = BellisGold,
-                    todayContentColor = BellisGold
+                    todayDateBorderColor = colors.goldInk,
+                    todayContentColor = colors.goldInk
                 )
             )
         }
@@ -978,21 +970,21 @@ fun TripSchedulerBoard(
         )
         AlertDialog(
             onDismissRequest = { showTimePicker = false },
-            containerColor = BellisCard,
-            titleContentColor = BellisTextPrimary,
+            containerColor = colors.surface,
+            titleContentColor = colors.textPrimary,
             title = { Text("Pick Dispatch Time", style = MaterialTheme.typography.titleLarge) },
             text = {
                 TimePicker(
                     state = timePickerState,
                     colors = TimePickerDefaults.colors(
                         selectorColor = BellisGold,
-                        clockDialColor = BellisCardElevated,
+                        clockDialColor = colors.surfaceElevated,
                         clockDialSelectedContentColor = BellisDarkText,
-                        clockDialUnselectedContentColor = BellisTextPrimary,
+                        clockDialUnselectedContentColor = colors.textPrimary,
                         periodSelectorSelectedContainerColor = BellisGold,
                         periodSelectorSelectedContentColor = BellisDarkText,
-                        timeSelectorSelectedContainerColor = BellisGold.copy(alpha = 0.2f),
-                        timeSelectorSelectedContentColor = BellisGold
+                        timeSelectorSelectedContainerColor = colors.goldSoft,
+                        timeSelectorSelectedContentColor = colors.goldInk
                     )
                 )
             },
@@ -1008,12 +1000,12 @@ fun TripSchedulerBoard(
                         showTimePicker = false
                     }
                 ) {
-                    Text("Use Time", color = BellisGold)
+                    Text("Use Time", color = colors.goldInk)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showTimePicker = false }) {
-                    Text("Cancel", color = BellisTextSecondary)
+                    Text("Cancel", color = colors.textSecondary)
                 }
             }
         )
@@ -1030,10 +1022,11 @@ private fun DispatchBoardingPassPreview(
     notes: String,
     feeKsh: Int
 ) {
+    val colors = BellisTheme.colors
     Surface(
         shape = RoundedCornerShape(20.dp),
-        color = BellisCardElevated,
-        border = BorderStroke(1.dp, BellisGlassBorder),
+        color = colors.surfaceElevated,
+        border = BorderStroke(1.dp, colors.border),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("dispatch_boarding_pass_preview")
@@ -1053,18 +1046,18 @@ private fun DispatchBoardingPassPreview(
                     Text(
                         text = "DISPATCH TICKET PREVIEW",
                         style = MaterialTheme.typography.labelSmall,
-                        color = BellisGold,
+                        color = colors.goldInk,
                         maxLines = 1,
                         softWrap = false
                     )
                     Surface(
                         shape = CircleShape,
-                        color = if (isScheduled) BellisGold.copy(alpha = 0.16f) else BellisWhatsAppGreen.copy(alpha = 0.16f)
+                        color = if (isScheduled) colors.goldSoft else colors.successInk.copy(alpha = 0.14f)
                     ) {
                         Text(
                             text = scheduleSummary,
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (isScheduled) BellisGold else BellisWhatsAppGreen,
+                            color = if (isScheduled) colors.goldInk else colors.successInk,
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis,
@@ -1081,7 +1074,7 @@ private fun DispatchBoardingPassPreview(
                     Text(
                         text = pickup.trim().ifBlank { "Pickup spot" },
                         style = MaterialTheme.typography.titleMedium,
-                        color = if (pickup.isBlank()) BellisTextMuted else BellisTextPrimary,
+                        color = if (pickup.isBlank()) colors.textMuted else colors.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
@@ -1089,13 +1082,13 @@ private fun DispatchBoardingPassPreview(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                         contentDescription = "to",
-                        tint = BellisGold,
+                        tint = colors.goldInk,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
                         text = destination.trim().ifBlank { "Destination spot" },
                         style = MaterialTheme.typography.titleMedium,
-                        color = if (destination.isBlank()) BellisTextMuted else BellisTextPrimary,
+                        color = if (destination.isBlank()) colors.textMuted else colors.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
@@ -1106,7 +1099,7 @@ private fun DispatchBoardingPassPreview(
                     Text(
                         text = "Notes: ${notes.trim()}",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = BellisTextSecondary,
+                        color = colors.textSecondary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1123,10 +1116,10 @@ private fun DispatchBoardingPassPreview(
                 Canvas(modifier = Modifier.fillMaxWidth().height(18.dp)) {
                     val midY = size.height / 2f
                     val notchRadius = 8.dp.toPx()
-                    drawCircle(color = BellisCard, radius = notchRadius, center = Offset(0f, midY))
-                    drawCircle(color = BellisCard, radius = notchRadius, center = Offset(size.width, midY))
+                    drawCircle(color = colors.surface, radius = notchRadius, center = Offset(0f, midY))
+                    drawCircle(color = colors.surface, radius = notchRadius, center = Offset(size.width, midY))
                     drawLine(
-                        color = BellisGlassBorder,
+                        color = colors.border,
                         start = Offset(notchRadius + 6.dp.toPx(), midY),
                         end = Offset(size.width - notchRadius - 6.dp.toPx(), midY),
                         strokeWidth = 1.2.dp.toPx(),
@@ -1145,7 +1138,7 @@ private fun DispatchBoardingPassPreview(
                 Text(
                     text = serviceLabel,
                     style = MaterialTheme.typography.labelMedium,
-                    color = BellisTextMuted,
+                    color = colors.textMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).padding(end = 8.dp)
@@ -1153,7 +1146,7 @@ private fun DispatchBoardingPassPreview(
                 Text(
                     text = "WhatsApp +254 748 088 655 · KES $feeKsh",
                     style = MaterialTheme.typography.labelLarge,
-                    color = BellisGold,
+                    color = colors.goldInk,
                     maxLines = 1,
                     softWrap = false
                 )
@@ -1168,14 +1161,15 @@ private fun SchedulerQuickSpotRow(
     selectedValue: String,
     onSelect: (String) -> Unit
 ) {
+    val colors = BellisTheme.colors
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(schedulerQuickSpots) { spot ->
             val selected = selectedValue.equals(spot, ignoreCase = true)
             Surface(
                 onClick = { onSelect(spot) },
                 shape = CircleShape,
-                color = if (selected) BellisGold.copy(alpha = 0.2f) else BellisCardElevated,
-                border = BorderStroke(1.dp, if (selected) BellisGold else BellisGlassBorder),
+                color = if (selected) colors.goldSoft else colors.surfaceElevated,
+                border = BorderStroke(1.dp, if (selected) BellisGold else colors.border),
                 modifier = Modifier
                     .minimumInteractiveComponentSize()
                     .testTag("${prefixTag}_$spot")
@@ -1183,7 +1177,7 @@ private fun SchedulerQuickSpotRow(
                 Text(
                     text = spot,
                     style = MaterialTheme.typography.labelMedium,
-                    color = if (selected) BellisGold else BellisTextMuted,
+                    color = if (selected) colors.goldInk else colors.textMuted,
                     maxLines = 1,
                     softWrap = false,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)

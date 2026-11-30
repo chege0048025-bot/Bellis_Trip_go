@@ -30,12 +30,20 @@ import androidx.compose.ui.unit.dp
 import com.example.data.local.OfflineCacheMetadataEntity
 import com.example.ui.theme.BellisCard
 import com.example.ui.theme.BellisCardElevated
+import com.example.ui.theme.BellisCreamSurface
 import com.example.ui.theme.BellisDarkText
 import com.example.ui.theme.BellisGold
+import com.example.ui.theme.BellisGoldInk
+import com.example.ui.theme.BellisInkPrimary
+import com.example.ui.theme.BellisInkSecondary
+import com.example.ui.theme.BellisProductBorder
+import com.example.ui.theme.BellisProductCard
 import com.example.ui.theme.BellisSuccess
+import com.example.ui.theme.BellisSuccessInk
 import com.example.ui.theme.BellisTextMuted
 import com.example.ui.theme.BellisTextPrimary
 import com.example.ui.theme.BellisTextSecondary
+import com.example.ui.theme.BellisTheme
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -46,8 +54,10 @@ fun OfflineCacheStatusBanner(
     cacheMetadata: OfflineCacheMetadataEntity,
     mode: String, // "menu" or "orders"
     onRefreshCache: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    lightSurface: Boolean = !BellisTheme.colors.isDark
 ) {
+    val colors = BellisTheme.colors
     val syncMillis = if (mode == "orders") {
         cacheMetadata.lastOrderSyncedAtMillis
     } else {
@@ -72,16 +82,18 @@ fun OfflineCacheStatusBanner(
         }
     }
 
-    val accent = if (isOnline) BellisSuccess else BellisGold
-    val containerColor = if (isOnline) BellisCard else BellisCardElevated
+    val accent = if (isOnline) colors.successInk else colors.goldInk
+    val containerColor = if (isOnline) colors.surface else colors.surfaceElevated
+    val borderColor = if (isOnline) colors.border else BellisGold.copy(alpha = 0.55f)
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .testTag("offline_cache_banner_$mode"),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         color = containerColor,
-        border = BorderStroke(1.dp, accent.copy(alpha = if (isOnline) 0.25f else 0.55f))
+        border = BorderStroke(1.dp, borderColor),
+        shadowElevation = if (colors.isDark) 0.dp else 1.dp
     ) {
         Row(
             modifier = Modifier
@@ -105,14 +117,14 @@ fun OfflineCacheStatusBanner(
                 Text(
                     text = summaryText,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (isOnline) BellisTextSecondary else BellisTextPrimary
+                    color = if (isOnline) colors.textSecondary else colors.textPrimary
                 )
             }
             if (isOnline) {
                 Surface(
                     onClick = onRefreshCache,
                     shape = CircleShape,
-                    color = accent.copy(alpha = 0.16f),
+                    color = accent.copy(alpha = 0.12f),
                     border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
                     modifier = Modifier
                         .minimumInteractiveComponentSize()

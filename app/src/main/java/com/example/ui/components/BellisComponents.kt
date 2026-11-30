@@ -36,10 +36,21 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.BakeryDining
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Dining
+import androidx.compose.material.icons.filled.Fastfood
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.LocalCafe
+import androidx.compose.material.icons.filled.LocalDrink
+import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material.icons.filled.PedalBike
 import androidx.compose.material.icons.filled.Restaurant
-import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.RestaurantMenu
+import androidx.compose.material.icons.filled.RiceBowl
+import androidx.compose.material.icons.filled.RoomService
+import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -69,6 +80,9 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import coil.size.Scale
+import androidx.compose.ui.platform.LocalContext
 import com.example.R
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -80,21 +94,34 @@ import com.example.data.local.UserProfileEntity
 import com.example.ui.theme.BellisBlack
 import com.example.ui.theme.BellisCard
 import com.example.ui.theme.BellisCardElevated
+import com.example.ui.theme.BellisCreamSurface
 import com.example.ui.theme.BellisDarkText
 import com.example.ui.theme.BellisError
+import com.example.ui.theme.BellisErrorInk
 import com.example.ui.theme.BellisGlassBorder
 import com.example.ui.theme.BellisGlassSurface
 import com.example.ui.theme.BellisGold
+import com.example.ui.theme.BellisGoldInk
+import com.example.ui.theme.BellisGoldSoft
+import com.example.ui.theme.BellisInkMuted
+import com.example.ui.theme.BellisInkPrimary
+import com.example.ui.theme.BellisInkSecondary
+import com.example.ui.theme.BellisMidnightNavy
+import com.example.ui.theme.BellisMidnightSurface
+import com.example.ui.theme.BellisProductBorder
+import com.example.ui.theme.BellisProductCard
 import com.example.ui.theme.BellisTextMuted
 import com.example.ui.theme.BellisTextPrimary
 import com.example.ui.theme.BellisTextSecondary
+import com.example.ui.theme.BellisTheme
+import androidx.compose.ui.unit.sp
 
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
     cornerRadius: Dp = 20.dp,
-    borderColor: Color = BellisGlassBorder,
-    containerColor: Color = BellisCard,
+    borderColor: Color = BellisTheme.colors.border,
+    containerColor: Color = BellisTheme.colors.surface,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -108,18 +135,48 @@ fun GlassCard(
         shape = shape,
         color = containerColor,
         border = BorderStroke(1.dp, borderColor),
-        tonalElevation = 1.dp
+        tonalElevation = 1.dp,
+        shadowElevation = if (BellisTheme.colors.isDark) 0.dp else 1.5.dp
     ) {
         Column(content = content)
     }
 }
 
 @Composable
-fun BellisLogo(compact: Boolean = false, modifier: Modifier = Modifier) {
+fun LightProductCard(
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp = 18.dp,
+    borderColor: Color = BellisTheme.colors.border,
+    containerColor: Color = BellisTheme.colors.surface,
+    onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val shape = RoundedCornerShape(cornerRadius)
+    Surface(
+        modifier = modifier
+            .clip(shape)
+            .then(
+                if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
+            ),
+        shape = shape,
+        color = containerColor,
+        border = BorderStroke(1.dp, borderColor),
+        shadowElevation = if (BellisTheme.colors.isDark) 1.dp else 2.dp
+    ) {
+        Column(content = content)
+    }
+}
+
+@Composable
+fun BellisLogo(
+    compact: Boolean = false,
+    subtitle: String? = null,
+    modifier: Modifier = Modifier
+) {
     val infiniteTransition = rememberInfiniteTransition(label = "bikeFloat")
     val offsetY by infiniteTransition.animateFloat(
         initialValue = 0f,
-        targetValue = -4f,
+        targetValue = -3f,
         animationSpec = infiniteRepeatable(
             animation = tween(1400, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
@@ -139,7 +196,7 @@ fun BellisLogo(compact: Boolean = false, modifier: Modifier = Modifier) {
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = Icons.Filled.PedalBike,
+                imageVector = Icons.Filled.TwoWheeler,
                 contentDescription = "Bellis Trips Logo",
                 tint = BellisDarkText,
                 modifier = Modifier
@@ -148,17 +205,32 @@ fun BellisLogo(compact: Boolean = false, modifier: Modifier = Modifier) {
             )
         }
         if (!compact) {
-            Text(
-                text = buildAnnotatedString {
-                    withStyle(SpanStyle(color = BellisTextPrimary, fontWeight = FontWeight.ExtraBold)) {
-                        append("bellis")
-                    }
-                    withStyle(SpanStyle(color = BellisGold, fontWeight = FontWeight.ExtraBold)) {
-                        append(" trips")
-                    }
-                },
-                style = MaterialTheme.typography.titleLarge
-            )
+            Column {
+                Text(
+                    text = buildAnnotatedString {
+                        withStyle(SpanStyle(color = BellisTheme.colors.textPrimary, fontWeight = FontWeight.ExtraBold)) {
+                            append("bellis")
+                        }
+                        withStyle(SpanStyle(color = BellisTheme.colors.goldInk, fontWeight = FontWeight.ExtraBold)) {
+                            append("Trips")
+                        }
+                    },
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                        color = BellisTheme.colors.textSecondary,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
         }
     }
 }
@@ -170,6 +242,7 @@ fun PageHeader(
     onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val colors = BellisTheme.colors
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -184,14 +257,14 @@ fun PageHeader(
                     .minimumInteractiveComponentSize()
                     .size(48.dp)
                     .clip(CircleShape)
-                    .background(BellisCard)
-                    .border(1.dp, BellisGlassBorder, CircleShape)
+                    .background(colors.surface)
+                    .border(1.dp, colors.border, CircleShape)
                     .testTag("back_button")
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Navigate back",
-                    tint = BellisTextPrimary
+                    tint = colors.textPrimary
                 )
             }
         }
@@ -199,15 +272,86 @@ fun PageHeader(
             Text(
                 text = eyebrow.uppercase(),
                 style = MaterialTheme.typography.labelMedium,
-                color = BellisGold
+                color = colors.goldInk
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = title,
                 style = MaterialTheme.typography.headlineLarge,
-                color = BellisTextPrimary,
+                color = colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+fun MidnightPageHeader(
+    eyebrow: String,
+    title: String,
+    onBack: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    trailingContent: (@Composable () -> Unit)? = null
+) {
+    val colors = BellisTheme.colors
+    Surface(
+        color = colors.headerBg,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (onBack != null) {
+                    IconButton(
+                        onClick = onBack,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(colors.surfaceElevated)
+                            .border(1.dp, colors.border, CircleShape)
+                            .testTag("back_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Navigate back",
+                            tint = colors.textPrimary
+                        )
+                    }
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = eyebrow.uppercase(),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.goldInk,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (trailingContent != null) {
+                    trailingContent()
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(colors.border.copy(alpha = 0.7f))
             )
         }
     }
@@ -219,13 +363,15 @@ fun WelcomeBanner(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = BellisTheme.colors
     Surface(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp),
         shape = RoundedCornerShape(14.dp),
-        color = BellisCard,
-        border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.35f))
+        color = colors.surface,
+        border = BorderStroke(1.dp, BellisGold.copy(alpha = 0.45f)),
+        shadowElevation = if (colors.isDark) 0.dp else 2.dp
     ) {
         Row(
             modifier = Modifier.padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
@@ -249,7 +395,7 @@ fun WelcomeBanner(
             Text(
                 text = text,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = BellisTextPrimary,
+                color = colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
@@ -263,7 +409,7 @@ fun WelcomeBanner(
                 Icon(
                     imageVector = Icons.Filled.Close,
                     contentDescription = "Dismiss welcome message",
-                    tint = BellisTextSecondary,
+                    tint = colors.textSecondary,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -278,26 +424,218 @@ fun HotelCoverImage(
     contentDescription: String,
     modifier: Modifier = Modifier
 ) {
-    if (!customImageUri.isNullOrBlank()) {
-        AsyncImage(
-            model = Uri.parse(customImageUri),
-            contentDescription = contentDescription,
-            contentScale = ContentScale.Crop,
-            modifier = modifier
-        )
-    } else {
-        val drawableRes = when (coverKey) {
-            "grill" -> R.drawable.img_grill_hotel
-            "mess" -> R.drawable.img_campus_mess
-            "scooter" -> R.drawable.img_delivery_scooter
-            "brand" -> R.drawable.img_bellis_brand
+    val context = LocalContext.current
+    val modelData: Any = remember(coverKey, customImageUri) {
+        if (!customImageUri.isNullOrBlank()) {
+            Uri.parse(customImageUri)
+        } else {
+            when (coverKey) {
+                "grill" -> R.drawable.img_grill_hotel
+                "mess" -> R.drawable.img_campus_mess
+                "scooter" -> R.drawable.img_delivery_scooter
+                "brand" -> R.drawable.img_bellis_brand
+                else -> R.drawable.img_food_hero
+            }
+        }
+    }
+    val request = remember(modelData, context) {
+        ImageRequest.Builder(context)
+            .data(modelData)
+            .crossfade(320)
+            .scale(Scale.FILL)
+            .build()
+    }
+    AsyncImage(
+        model = request,
+        contentDescription = contentDescription,
+        contentScale = ContentScale.Crop,
+        modifier = modifier
+    )
+}
+
+@Composable
+fun MealPhotoImage(
+    mealName: String,
+    category: String,
+    contentDescription: String,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val nameLower = remember(mealName) { mealName.lowercase() }
+    val catLower = remember(category) { category.lowercase() }
+    val drawableRes = remember(nameLower, catLower) {
+        when {
+            nameLower.contains("chips") ||
+                nameLower.contains("fries") ||
+                nameLower.contains("burger") ||
+                nameLower.contains("chicken") ||
+                nameLower.contains("kuku") ||
+                nameLower.contains("wing") ||
+                nameLower.contains("sausage") ||
+                nameLower.contains("smokie") ||
+                nameLower.contains("kebab") ||
+                catLower.contains("fast food") -> R.drawable.img_meal_chips_chicken
+
+            nameLower.contains("pilau") ||
+                nameLower.contains("biryani") ||
+                nameLower.contains("rice") ||
+                catLower.contains("rice") -> R.drawable.img_meal_pilau_beef
+
+            nameLower.contains("chapo") ||
+                nameLower.contains("chapati") ||
+                nameLower.contains("smocha") ||
+                nameLower.contains("ndengu") ||
+                nameLower.contains("bean") ||
+                nameLower.contains("minji") ||
+                nameLower.contains("kamande") ||
+                nameLower.contains("githeri") ||
+                nameLower.contains("karanga") ||
+                catLower.contains("chapati") -> R.drawable.img_meal_chapati_stew
+
+            nameLower.contains("ugali") ||
+                nameLower.contains("nyama") ||
+                nameLower.contains("beef") ||
+                nameLower.contains("matumbo") ||
+                nameLower.contains("omena") ||
+                nameLower.contains("managu") ||
+                nameLower.contains("sukuma") ||
+                nameLower.contains("fish") ||
+                nameLower.contains("fulu") ||
+                catLower.contains("ugali") -> R.drawable.img_meal_ugali_nyama
+
+            nameLower.contains("chai") ||
+                nameLower.contains("tea") ||
+                nameLower.contains("uji") ||
+                nameLower.contains("mandazi") ||
+                nameLower.contains("samosa") ||
+                nameLower.contains("mayai") ||
+                nameLower.contains("egg") ||
+                nameLower.contains("scramble") ||
+                nameLower.contains("milk") ||
+                nameLower.contains("mala") ||
+                nameLower.contains("soda") ||
+                nameLower.contains("water") ||
+                catLower.contains("breakfast") ||
+                catLower.contains("drink") -> R.drawable.img_meal_breakfast_tea
+
             else -> R.drawable.img_food_hero
         }
-        Image(
-            painter = painterResource(id = drawableRes),
-            contentDescription = contentDescription,
-            contentScale = ContentScale.Crop,
-            modifier = modifier
+    }
+    val request = remember(drawableRes, context) {
+        ImageRequest.Builder(context)
+            .data(drawableRes)
+            .crossfade(320)
+            .scale(Scale.FILL)
+            .build()
+    }
+    AsyncImage(
+        model = request,
+        contentDescription = contentDescription,
+        contentScale = ContentScale.Crop,
+        modifier = modifier
+    )
+}
+
+fun foodCategoryVectorIcon(category: String, itemName: String = ""): ImageVector {
+    val catLower = category.lowercase()
+    val nameLower = itemName.lowercase()
+    return when {
+        catLower == "all" || catLower == "all items" -> Icons.Filled.Restaurant
+        catLower == "favorites" -> Icons.Filled.Favorite
+        catLower == "errands" -> Icons.Filled.TwoWheeler
+        catLower == "more" -> Icons.Filled.GridView
+        catLower == "lunch" || catLower == "meals" -> Icons.Filled.RoomService
+        catLower.contains("rice") || nameLower.contains("pilau") || nameLower.contains("rice") -> Icons.Filled.RiceBowl
+        catLower.contains("ugali") || nameLower.contains("ugali") || nameLower.contains("nyama") || nameLower.contains("fish") -> Icons.Filled.Dining
+        catLower.contains("chapati") || nameLower.contains("chapo") || nameLower.contains("chapati") || nameLower.contains("smocha") -> Icons.Filled.BakeryDining
+        catLower.contains("fast food") || catLower == "snacks" || nameLower.contains("chips") || nameLower.contains("burger") || nameLower.contains("chicken") || nameLower.contains("samosa") -> Icons.Filled.Fastfood
+        catLower.contains("breakfast") || nameLower.contains("chai") || nameLower.contains("tea") || nameLower.contains("mandazi") || nameLower.contains("egg") -> Icons.Filled.LocalCafe
+        catLower.contains("drink") || nameLower.contains("soda") || nameLower.contains("water") || nameLower.contains("milk") || nameLower.contains("mala") || nameLower.contains("uji") -> Icons.Filled.LocalDrink
+        catLower.contains("sides") -> Icons.Filled.RestaurantMenu
+        else -> Icons.Filled.RestaurantMenu
+    }
+}
+
+@Composable
+fun ClassicMealSymbolBadge(
+    mealName: String,
+    category: String,
+    featured: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    val icon = remember(category, mealName) { foodCategoryVectorIcon(category, mealName) }
+    val colors = BellisTheme.colors
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = if (featured) BellisGold else colors.goldSoft,
+        border = BorderStroke(1.dp, if (featured) BellisGold else BellisGold.copy(alpha = 0.55f)),
+        modifier = modifier.size(48.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = icon,
+                contentDescription = mealName,
+                tint = if (featured) BellisDarkText else colors.goldInk,
+                modifier = Modifier.size(24.dp)
+            )
+        }
+    }
+}
+
+@Composable
+fun BellisCategoryIconItem(
+    label: String,
+    icon: ImageVector,
+    selected: Boolean,
+    onClick: () -> Unit,
+    testTag: String,
+    modifier: Modifier = Modifier
+) {
+    val colors = BellisTheme.colors
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 4.dp)
+            .testTag(testTag)
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = if (selected) BellisGold else colors.surfaceElevated,
+            border = BorderStroke(
+                width = if (selected) 0.dp else 1.dp,
+                color = if (selected) Color.Transparent else colors.border
+            ),
+            shadowElevation = if (selected) 2.dp else 0.dp,
+            modifier = Modifier.size(48.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = if (selected) BellisDarkText else colors.goldInk,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold
+            ),
+            color = if (selected) colors.textPrimary else colors.textSecondary,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
+        )
+        Box(
+            modifier = Modifier
+                .width(if (selected) 24.dp else 0.dp)
+                .height(2.5.dp)
+                .clip(CircleShape)
+                .background(if (selected) BellisGold else Color.Transparent)
         )
     }
 }
@@ -318,11 +656,12 @@ fun BellisTextField(
     errorMessage: String? = null,
     testTag: String = ""
 ) {
+    val colors = BellisTheme.colors
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
-            color = if (isError) BellisError else BellisTextSecondary,
+            color = if (isError) colors.errorInk else colors.textSecondary,
             modifier = Modifier.padding(bottom = 6.dp)
         )
         OutlinedTextField(
@@ -331,7 +670,7 @@ fun BellisTextField(
             placeholder = {
                 Text(
                     text = placeholder,
-                    color = BellisTextMuted,
+                    color = colors.textMuted,
                     style = MaterialTheme.typography.bodyLarge
                 )
             },
@@ -340,7 +679,7 @@ fun BellisTextField(
                     Icon(
                         imageVector = it,
                         contentDescription = null,
-                        tint = if (isError) BellisError else BellisGold,
+                        tint = if (isError) colors.errorInk else colors.goldInk,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -352,15 +691,15 @@ fun BellisTextField(
             isError = isError,
             shape = RoundedCornerShape(14.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = BellisCardElevated,
-                unfocusedContainerColor = BellisGlassSurface,
-                errorContainerColor = BellisError.copy(alpha = 0.08f),
+                focusedContainerColor = colors.surfaceElevated,
+                unfocusedContainerColor = colors.surfaceSubtle,
+                errorContainerColor = colors.errorInk.copy(alpha = 0.08f),
                 focusedBorderColor = BellisGold,
-                unfocusedBorderColor = BellisGlassBorder,
-                errorBorderColor = BellisError,
-                focusedTextColor = BellisTextPrimary,
-                unfocusedTextColor = BellisTextPrimary,
-                errorTextColor = BellisTextPrimary,
+                unfocusedBorderColor = colors.border,
+                errorBorderColor = colors.errorInk,
+                focusedTextColor = colors.textPrimary,
+                unfocusedTextColor = colors.textPrimary,
+                errorTextColor = colors.textPrimary,
                 cursorColor = BellisGold
             ),
             modifier = Modifier
@@ -371,11 +710,44 @@ fun BellisTextField(
             Text(
                 text = errorMessage,
                 style = MaterialTheme.typography.bodyMedium,
-                color = BellisError,
+                color = colors.errorInk,
                 modifier = Modifier.padding(top = 4.dp, start = 4.dp)
             )
         }
     }
+}
+
+@Composable
+fun BellisLightTextField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    leadingIcon: ImageVector? = null,
+    trailingContent: (@Composable () -> Unit)? = null,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    singleLine: Boolean = true,
+    isError: Boolean = false,
+    errorMessage: String? = null,
+    testTag: String = ""
+) {
+    BellisTextField(
+        label = label,
+        value = value,
+        onValueChange = onValueChange,
+        placeholder = placeholder,
+        modifier = modifier,
+        leadingIcon = leadingIcon,
+        trailingContent = trailingContent,
+        keyboardOptions = keyboardOptions,
+        visualTransformation = visualTransformation,
+        singleLine = singleLine,
+        isError = isError,
+        errorMessage = errorMessage,
+        testTag = testTag
+    )
 }
 
 private val returningSweetGreetings = listOf(
@@ -632,9 +1004,11 @@ fun EmptyPlaceholderState(
     icon: ImageVector = Icons.Filled.Restaurant,
     title: String,
     subtitle: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    lightSurface: Boolean = !BellisTheme.colors.isDark
 ) {
-    GlassCard(modifier = modifier.fillMaxWidth()) {
+    val colors = BellisTheme.colors
+    val content: @Composable ColumnScope.() -> Unit = {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -644,23 +1018,24 @@ fun EmptyPlaceholderState(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = BellisGold,
+                tint = colors.goldInk,
                 modifier = Modifier.size(36.dp)
             )
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                color = BellisTextPrimary,
+                color = colors.textPrimary,
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyMedium,
-                color = BellisTextMuted,
+                color = colors.textMuted,
                 textAlign = TextAlign.Center
             )
         }
     }
+    GlassCard(modifier = modifier.fillMaxWidth(), content = content)
 }
